@@ -10016,12 +10016,14 @@ paths:
         - Market Data
       summary: Get historical prices
       description: |-
-        Get a list of historical OHLCV (Open, High, Low, Close, Volume) prices for a currency pair within a specified time range.
-        Using this endpoint requires an access token with the appropriate enterprise ID.
+        Get open, high, low, close, and volume prices for a currency pair in a time range.
+        Send `enterprise-id` for the enterprise that has the CryptoCompare license.
+        For Custody as a Service, use the parent enterprise ID.
 
         **Requires access token scope:** `crypto_compare`
       operationId: marketdata.cryptocompare.historical.prices.get
       parameters:
+        - $ref: '#/components/parameters/EnterpriseID'
         - $ref: '#/components/parameters/Base'
         - $ref: '#/components/parameters/Quote'
         - $ref: '#/components/parameters/Interval'
@@ -10051,12 +10053,14 @@ paths:
         - Market Data
       summary: Get spot prices
       description: |-
-        Get a single OHLCV (Open, High, Low, Close, Volume) price data point for a currency pair at a specific time.
-        Using this endpoint requires an access token with the appropriate enterprise ID.
+        Get one open, high, low, close, and volume price for a currency pair at a specific time.
+        Send `enterprise-id` for the enterprise that has the CryptoCompare license.
+        For Custody as a Service, use the parent enterprise ID.
 
         **Requires access token scope:** `crypto_compare`
       operationId: marketdata.cryptocompare.spot.prices.get
       parameters:
+        - $ref: '#/components/parameters/EnterpriseID'
         - $ref: '#/components/parameters/Base'
         - $ref: '#/components/parameters/Quote'
         - $ref: '#/components/parameters/Interval'
@@ -10064,15 +10068,15 @@ paths:
           in: query
           required: false
           description: |
-            The specific time to retrieve the price for (RFC 3339 format).
-            If not provided, returns the latest available price.
+            Specific time for the price in RFC 3339 format.
+            If omitted, the endpoint returns the latest price.
           schema:
             type: string
             format: date-time
             example: '2024-12-17T15:00:00.000Z'
       responses:
         '200':
-          description: Returns a single OHLCV price data point for the specified time.
+          description: Returns one open, high, low, close, and volume price.
           content:
             application/json:
               schema:
@@ -70947,6 +70951,15 @@ components:
       schema:
         type: string
       example: 63c86bf4555aba000652d5c59aff2866
+    EnterpriseID:
+      name: enterprise-id
+      in: header
+      required: true
+      description: |
+        Required enterprise ID for the enterprise that has the CryptoCompare license.
+        For Custody as a Service, use the parent enterprise ID.
+      schema:
+        type: string
     EvaluationId:
       name: evaluationId
       in: query
