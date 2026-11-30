@@ -43139,7 +43139,7 @@ paths:
       tags:
         - Staking Request
       summary: Create staking request
-      description: Create a staking request. The accepted request type depends on the coin - for example STAKE, UNSTAKE, CLAIM_REWARDS, or SWITCH_VALIDATOR.
+      description: Create a staking request. The accepted request type depends on the coin - for example STAKE, UNSTAKE, CLAIM_REWARDS, or SWITCH_VALIDATOR. APT supports only STAKE and UNSTAKE.
       operationId: v1.staking.request.create
       x-internal: false
       parameters:
@@ -80901,6 +80901,7 @@ components:
               - go_network
               - identity
               - oes
+              - recurring_buys_account_activity
               - reports
               - trade
               - ums
@@ -80909,6 +80910,7 @@ components:
               - staking_rewards
               - treasury_management
               - stuck_transaction_notification
+              - corporate_actions
     CategoryType:
       type: string
       description: Category of the audit log entry
@@ -92451,8 +92453,13 @@ components:
         validator, so both are required. `gasPrice`, `duration`, and `delegationRequests` are ignored.
       type: object
       allOf:
-        - $ref: '#/components/schemas/SwitchValidatorsRequestPOSTBody'
+        - $ref: '#/components/schemas/StakingRequestPOSTBody'
       properties:
+        clientId:
+          description: Optional user-generated identifier to detect duplicated requests.
+          type: string
+          maxLength: 256
+          nullable: true
         type:
           description: Staking request type. Always 'SWITCH_VALIDATOR' for this endpoint.
           type: string
@@ -92460,11 +92467,22 @@ components:
             - SWITCH_VALIDATOR
           example: SWITCH_VALIDATOR
         amount:
-          description: Amount to switch in wei (18 decimals). Must be greater than zero and cannot exceed `delegated - pendingUnstake` for the source delegation.
+          description: Amount to switch in wei (18 decimals). Must be greater than zero and cannot exceed `delegated - pendingUnstake` for the source delegation. The remainder of the delegation stays with the source validator.
           type: string
           example: '150000000'
+        delegationId:
+          description: The ID of the delegation to switch from. Required for HyperEVM.
+          type: string
+          example: afd7d4be-d174-4c3b-a413-cea1fdc48e68
+        validator:
+          description: Address of the destination validator to delegate to. Required for HyperEVM.
+          type: string
+          example: '0x30c66ebc7f5ef4f340b424a26e4d944f60129815'
       required:
+        - type
         - amount
+        - delegationId
+        - validator
     HypeEvmUnStakingRequest:
       title: HYPEEVM unstake
       description: A HyperEVM UNSTAKE request. `validatorAddress` is not returned - the validator is carried on the delegation.
@@ -123500,6 +123518,7 @@ components:
             - go_network
             - identity
             - oes
+            - recurring_buys_account_activity
             - reports
             - trade
             - ums
@@ -123508,6 +123527,7 @@ components:
             - staking_rewards
             - treasury_management
             - stuck_transaction_notification
+            - corporate_actions
         isSubscribed:
           type: boolean
         isMandatory:
