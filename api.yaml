@@ -48108,7 +48108,11 @@ paths:
                 properties: {}
     post:
       summary: Create issuer-direct stablecoin order
-      description: Creates a mint or burn order via the issuer-direct (Path 2) flow, bypassing the standard client deposit verification.
+      description: |-
+        Creates a mint or burn order via the issuer-direct (Path 2) flow, bypassing the standard client deposit verification.
+
+        **Requires access token scope:** `wallet_spend_all`, `wallet_spend_enterprise`, or `wallet_spend:<sourceWalletId>`.
+        For this endpoint, `<sourceWalletId>` is the Go Account ID passed as `destinationWalletId`.
       operationId: stablecoin.v1.issuer.order.post
       tags:
         - Stablecoin
@@ -48284,7 +48288,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/OrderResponse'
+                $ref: '#/components/schemas/ClientOrderResponse'
         '400':
           description: Bad Request
           content:
@@ -48367,7 +48371,9 @@ paths:
               - reward
             example: mint
         - name: status
-          description: Order processing status
+          description: |-
+            Order processing status. Accepts the full internal status set, including `policy_rejected`:
+            client-facing responses label those orders `rejected`, and `status=rejected` matches them too.
           in: query
           schema:
             oneOf:
@@ -48561,12 +48567,6 @@ paths:
                           description: Transaction hash of the client deposit
                           example: 512f64d10b5f358f6dbf3303f90013cfa46006b02a03282456d6bd6432cc5daf
                           minLength: 1
-                        orderHistories:
-                          type: array
-                          items:
-                            allOf:
-                              - $ref: '#/components/schemas/OrderHistoryBase'
-                            description: Array of order status changes with timestamps
                         transactions:
                           type: array
                           items:
@@ -48729,7 +48729,71 @@ paths:
                           description: The id of the pending approval created for the order, if policy evaluation required one
                           example: 677cfdceca8396cf5f7534ddeb8d11e3
                           minLength: 1
-                    - $ref: '#/components/schemas/OrderResponseBase'
+                        orderHistories:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              status:
+                                type: string
+                                enum:
+                                  - created
+                                  - confirmed_fiat_deposit
+                                  - confirmed_token_deposit
+                                  - initiated_burn_token_transfer
+                                  - completed_burn_token_transfer
+                                  - approved_mint
+                                  - triggering_mint
+                                  - triggering_burn
+                                  - completed_burn
+                                  - approved_client_disbursal
+                                  - initiated_client_disbursal
+                                  - fulfilled
+                                  - failed_mint_initiation
+                                  - failed_mint_transaction
+                                  - failed_burn_transaction
+                                  - failed_burn_token_transfer
+                                  - failed_to_mint
+                                  - failed_to_burn
+                                  - failed_to_initiate_disbursal
+                                  - failed_to_complete_disbursal
+                                  - rejected
+                                  - failed
+                                  - expired
+                                  - triggering_mint_request
+                                  - completed_mint_request
+                                  - triggering_mint_offer
+                                  - completed_mint_offer
+                                  - triggering_mint_accept
+                                  - completed_mint_accept
+                                  - triggering_mint_transfer
+                                  - failed_to_mint_request
+                                  - failed_to_mint_offer
+                                  - failed_to_mint_accept
+                                  - failed_to_mint_transfer
+                                  - rejected_mint_transfer
+                                  - cancelled_mint_transfer
+                                  - expired_mint_transfer
+                                  - triggering_burn_request
+                                  - completed_burn_request
+                                  - triggering_burn_accept
+                                  - failed_to_burn_request
+                                  - failed_to_burn_accept
+                                  - pending_policy_approval
+                                  - policy_approved
+                                description: Status of the order
+                                example: created
+                              timestamp:
+                                type: string
+                                description: Timestamp when the status was updated
+                                example: '2025-04-04T09:25:48.216Z'
+                                format: date-time
+                                title: ISO Date String
+                            required:
+                              - status
+                              - timestamp
+                            description: Array of order status changes with timestamps
+                    - $ref: '#/components/schemas/ClientFacingOrderResponseBase'
                     - $ref: '#/components/schemas/OrderResponseRequiredFields'
         '400':
           description: Bad Request
@@ -48908,7 +48972,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/OrderResponse'
+                $ref: '#/components/schemas/ClientOrderResponse'
         '400':
           description: Bad Request
           content:
@@ -81202,12 +81266,350 @@ components:
         - apiSecret
         - clientAccountId
         - companyRegistrationNumber
+    ClientFacingOrderResponseBase:
+      title: ClientFacingOrderResponseBase
+      type: object
+      properties:
+        id:
+          type: string
+          description: Unique identifier for the order
+          example: 95bdbd9c-9cdc-41a4-ae70-165387b7aa51
+          format: uuid
+          title: uuid
+        type:
+          type: string
+          enum:
+            - mint
+            - burn
+            - reward
+          description: Type of order operation
+          example: mint
+        status:
+          type: string
+          enum:
+            - created
+            - confirmed_fiat_deposit
+            - confirmed_token_deposit
+            - initiated_burn_token_transfer
+            - completed_burn_token_transfer
+            - approved_mint
+            - triggering_mint
+            - triggering_burn
+            - completed_burn
+            - approved_client_disbursal
+            - initiated_client_disbursal
+            - fulfilled
+            - failed_mint_initiation
+            - failed_mint_transaction
+            - failed_burn_transaction
+            - failed_burn_token_transfer
+            - failed_to_mint
+            - failed_to_burn
+            - failed_to_initiate_disbursal
+            - failed_to_complete_disbursal
+            - rejected
+            - failed
+            - expired
+            - triggering_mint_request
+            - completed_mint_request
+            - triggering_mint_offer
+            - completed_mint_offer
+            - triggering_mint_accept
+            - completed_mint_accept
+            - triggering_mint_transfer
+            - failed_to_mint_request
+            - failed_to_mint_offer
+            - failed_to_mint_accept
+            - failed_to_mint_transfer
+            - rejected_mint_transfer
+            - cancelled_mint_transfer
+            - expired_mint_transfer
+            - triggering_burn_request
+            - completed_burn_request
+            - triggering_burn_accept
+            - failed_to_burn_request
+            - failed_to_burn_accept
+            - pending_policy_approval
+            - policy_approved
+          description: Current status of the order
+          example: fulfilled
+        enterpriseId:
+          type: string
+          description: The Enterprise ID
+          example: 67bc4ae090e8af8f9b412d3d67e85252
+          minLength: 1
+          pattern: ^[0-9a-f]{32}$
+      required:
+        - id
+        - type
+        - status
+        - enterpriseId
     ClientOrderId:
       type: string
       description: |
         Custom order ID provided by the client. This must be a unique ID for each individual order and cannot be the same across multiple requests.
         Can be used to ensure idempotency of order requests.
       maxLength: 256
+    ClientOrderResponse:
+      title: ClientOrderResponse
+      allOf:
+        - type: object
+          properties:
+            sourceWalletId:
+              type: string
+              description: Source wallet identifier for the order
+              example: 67bc4b038f5408faefbfc8edcf6e6577
+              minLength: 1
+              pattern: ^[0-9a-f]{32}$
+            destinationWalletId:
+              type: string
+              description: Destination wallet identifier for go_account type
+              example: 67bc4b038f5408faefbfc8edcf6e6577
+              pattern: ^[0-9a-f]{32}$
+            destinationAddress:
+              type: string
+              description: Destination blockchain address
+              example: default_address
+              minLength: 1
+            userId:
+              type: string
+              description: User identifier who initiated the order
+              example: 677cfdceca8396cf5f7534ddeb8d11e3
+              minLength: 1
+              pattern: ^[0-9a-f]{32}$
+            clientDepositTxHash:
+              type: string
+              description: Transaction hash of the client deposit
+              example: 512f64d10b5f358f6dbf3303f90013cfa46006b02a03282456d6bd6432cc5daf
+              minLength: 1
+            transactions:
+              type: array
+              items:
+                type: object
+                properties:
+                  txId:
+                    nullable: true
+                    type: string
+                    minLength: 1
+                    description: Transaction identifier
+                    example: 512f64d10b5f358f6dbf3303f90013cfa46006b02a03282456d6bd6432cc5daf
+                  orderId:
+                    type: string
+                    description: Associated order identifier
+                    example: 95bdbd9c-9cdc-41a4-ae70-165387b7aa51
+                    format: uuid
+                    title: uuid
+                  assetId:
+                    type: string
+                    description: Asset identifier involved in transaction
+                    example: 08c1271e-b15d-4af8-8929-f75383903da4
+                    format: uuid
+                    title: uuid
+                  type:
+                    type: string
+                    enum:
+                      - clientDeposit
+                      - mint
+                      - burn
+                      - burnTokenTransfer
+                      - clientDisbursement
+                      - treasuryMintTransfer
+                      - treasuryBurnTransfer
+                      - mintRequest
+                      - mintOffer
+                      - mintAccept
+                      - mintTransfer
+                      - burnRequest
+                      - burnAccept
+                    description: Type of transaction
+                    example: clientDeposit
+                  sender:
+                    type: string
+                    description: Sender identifier
+                    example: client
+                    minLength: 1
+                  senderType:
+                    type: string
+                    enum:
+                      - go_account
+                      - address
+                      - wallet
+                    description: Type of sender
+                    example: go_account
+                  senderId:
+                    type: string
+                    description: Unique identifier of sender
+                    example: 67bc4b038f5408faefbfc8edcf6e6577
+                    minLength: 1
+                    pattern: ^[0-9a-f]{32}$
+                  sendAmount:
+                    type: string
+                    description: Amount sent in transaction
+                    example: '500'
+                    minLength: 1
+                  receiver:
+                    type: string
+                    description: Receiver identifier
+                    example: trust
+                    minLength: 1
+                  receiverType:
+                    type: string
+                    enum:
+                      - go_account
+                      - address
+                    description: Type of receiver
+                    example: go_account
+                  receiverId:
+                    type: string
+                    description: Unique identifier of receiver
+                    example: 6698e670115059e2efe672436a3aea3b
+                    minLength: 1
+                    pattern: ^[0-9a-f]{32}$
+                  receiveAmount:
+                    type: string
+                    description: Amount received in transaction
+                    example: '500'
+                    minLength: 1
+                  status:
+                    type: string
+                    enum:
+                      - initiated
+                      - signed
+                      - unconfirmed
+                      - confirmed
+                      - rejected
+                      - failed
+                    description: Current status of transaction
+                    example: confirmed
+                  createdAt:
+                    type: string
+                    description: Timestamp when transaction was created
+                    example: '2025-04-04T09:26:21.600Z'
+                  updatedAt:
+                    type: string
+                    description: Timestamp when transaction was last updated
+                    example: '2025-04-04T09:26:21.600Z'
+                  pendingApprovalId:
+                    nullable: true
+                    type: string
+                    minLength: 1
+                    description: Pending approval id
+                required:
+                  - txId
+                  - orderId
+                  - assetId
+                  - type
+                  - sender
+                  - senderType
+                  - senderId
+                  - sendAmount
+                  - receiver
+                  - receiverType
+                  - receiverId
+                  - receiveAmount
+                  - status
+                  - createdAt
+                  - updatedAt
+                  - pendingApprovalId
+                description: List of transactions associated with the order
+            metadata:
+              type: string
+              description: Additional metadata about the order
+              minLength: 1
+            orderMethod:
+              type: string
+              enum:
+                - issuer_direct
+                - client_deposit
+              description: 'How the order was initiated: issuer-direct or standard client deposit flow'
+              example: issuer_direct
+            createdAt:
+              type: string
+              description: Timestamp when the order was created
+              example: '2025-04-04T09:25:48.216Z'
+              format: date-time
+              title: ISO Date String
+            updatedAt:
+              type: string
+              description: Timestamp when the order was last updated
+              example: '2025-04-04T09:55:09.136Z'
+              format: date-time
+              title: ISO Date String
+            memo:
+              type: string
+              description: Optional free-text memo or comment annotating the order.
+              example: 'Payment for invoice #1234'
+            pendingApprovalId:
+              type: string
+              description: The id of the pending approval created for the order, if policy evaluation required one
+              example: 677cfdceca8396cf5f7534ddeb8d11e3
+              minLength: 1
+            orderHistories:
+              type: array
+              items:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum:
+                      - created
+                      - confirmed_fiat_deposit
+                      - confirmed_token_deposit
+                      - initiated_burn_token_transfer
+                      - completed_burn_token_transfer
+                      - approved_mint
+                      - triggering_mint
+                      - triggering_burn
+                      - completed_burn
+                      - approved_client_disbursal
+                      - initiated_client_disbursal
+                      - fulfilled
+                      - failed_mint_initiation
+                      - failed_mint_transaction
+                      - failed_burn_transaction
+                      - failed_burn_token_transfer
+                      - failed_to_mint
+                      - failed_to_burn
+                      - failed_to_initiate_disbursal
+                      - failed_to_complete_disbursal
+                      - rejected
+                      - failed
+                      - expired
+                      - triggering_mint_request
+                      - completed_mint_request
+                      - triggering_mint_offer
+                      - completed_mint_offer
+                      - triggering_mint_accept
+                      - completed_mint_accept
+                      - triggering_mint_transfer
+                      - failed_to_mint_request
+                      - failed_to_mint_offer
+                      - failed_to_mint_accept
+                      - failed_to_mint_transfer
+                      - rejected_mint_transfer
+                      - cancelled_mint_transfer
+                      - expired_mint_transfer
+                      - triggering_burn_request
+                      - completed_burn_request
+                      - triggering_burn_accept
+                      - failed_to_burn_request
+                      - failed_to_burn_accept
+                      - pending_policy_approval
+                      - policy_approved
+                    description: Status of the order
+                    example: created
+                  timestamp:
+                    type: string
+                    description: Timestamp when the status was updated
+                    example: '2025-04-04T09:25:48.216Z'
+                    format: date-time
+                    title: ISO Date String
+                required:
+                  - status
+                  - timestamp
+                description: Array of order status changes with timestamps
+        - $ref: '#/components/schemas/ClientFacingOrderResponseBase'
+        - $ref: '#/components/schemas/OrderResponseRequiredFields'
     ClosePositionOrderResponse:
       type: object
       required:
@@ -94748,7 +95150,7 @@ components:
             - fromAmount
             - toAsset
             - toAmount
-        - $ref: '#/components/schemas/OrderResponseBase'
+        - $ref: '#/components/schemas/ClientFacingOrderResponseBase'
     IssuerOrderResponseType:
       allOf:
         - title: IssuerOrderResponseType
@@ -99685,350 +100087,6 @@ components:
           example: 10
       required:
         - basisPoints
-    OrderHistoryBase:
-      title: OrderHistoryBase
-      type: object
-      properties:
-        status:
-          type: string
-          enum:
-            - created
-            - confirmed_fiat_deposit
-            - confirmed_token_deposit
-            - initiated_burn_token_transfer
-            - completed_burn_token_transfer
-            - approved_mint
-            - triggering_mint
-            - triggering_burn
-            - completed_burn
-            - approved_client_disbursal
-            - initiated_client_disbursal
-            - fulfilled
-            - failed_mint_initiation
-            - failed_mint_transaction
-            - failed_burn_transaction
-            - failed_burn_token_transfer
-            - failed_to_mint
-            - failed_to_burn
-            - failed_to_initiate_disbursal
-            - failed_to_complete_disbursal
-            - rejected
-            - failed
-            - expired
-            - triggering_mint_request
-            - completed_mint_request
-            - triggering_mint_offer
-            - completed_mint_offer
-            - triggering_mint_accept
-            - completed_mint_accept
-            - triggering_mint_transfer
-            - failed_to_mint_request
-            - failed_to_mint_offer
-            - failed_to_mint_accept
-            - failed_to_mint_transfer
-            - rejected_mint_transfer
-            - cancelled_mint_transfer
-            - expired_mint_transfer
-            - triggering_burn_request
-            - completed_burn_request
-            - triggering_burn_accept
-            - failed_to_burn_request
-            - failed_to_burn_accept
-            - pending_policy_approval
-            - policy_approved
-            - policy_rejected
-          description: Status of the order
-          example: created
-        timestamp:
-          type: string
-          description: Timestamp when the status was updated
-          example: '2025-04-04T09:25:48.216Z'
-          format: date-time
-          title: ISO Date String
-      required:
-        - status
-        - timestamp
-    OrderResponse:
-      title: OrderResponse
-      allOf:
-        - type: object
-          properties:
-            sourceWalletId:
-              type: string
-              description: Source wallet identifier for the order
-              example: 67bc4b038f5408faefbfc8edcf6e6577
-              minLength: 1
-              pattern: ^[0-9a-f]{32}$
-            destinationWalletId:
-              type: string
-              description: Destination wallet identifier for go_account type
-              example: 67bc4b038f5408faefbfc8edcf6e6577
-              pattern: ^[0-9a-f]{32}$
-            destinationAddress:
-              type: string
-              description: Destination blockchain address
-              example: default_address
-              minLength: 1
-            userId:
-              type: string
-              description: User identifier who initiated the order
-              example: 677cfdceca8396cf5f7534ddeb8d11e3
-              minLength: 1
-              pattern: ^[0-9a-f]{32}$
-            clientDepositTxHash:
-              type: string
-              description: Transaction hash of the client deposit
-              example: 512f64d10b5f358f6dbf3303f90013cfa46006b02a03282456d6bd6432cc5daf
-              minLength: 1
-            orderHistories:
-              type: array
-              items:
-                allOf:
-                  - $ref: '#/components/schemas/OrderHistoryBase'
-                description: Array of order status changes with timestamps
-            transactions:
-              type: array
-              items:
-                type: object
-                properties:
-                  txId:
-                    nullable: true
-                    type: string
-                    minLength: 1
-                    description: Transaction identifier
-                    example: 512f64d10b5f358f6dbf3303f90013cfa46006b02a03282456d6bd6432cc5daf
-                  orderId:
-                    type: string
-                    description: Associated order identifier
-                    example: 95bdbd9c-9cdc-41a4-ae70-165387b7aa51
-                    format: uuid
-                    title: uuid
-                  assetId:
-                    type: string
-                    description: Asset identifier involved in transaction
-                    example: 08c1271e-b15d-4af8-8929-f75383903da4
-                    format: uuid
-                    title: uuid
-                  type:
-                    type: string
-                    enum:
-                      - clientDeposit
-                      - mint
-                      - burn
-                      - burnTokenTransfer
-                      - clientDisbursement
-                      - treasuryMintTransfer
-                      - treasuryBurnTransfer
-                      - mintRequest
-                      - mintOffer
-                      - mintAccept
-                      - mintTransfer
-                      - burnRequest
-                      - burnAccept
-                    description: Type of transaction
-                    example: clientDeposit
-                  sender:
-                    type: string
-                    description: Sender identifier
-                    example: client
-                    minLength: 1
-                  senderType:
-                    type: string
-                    enum:
-                      - go_account
-                      - address
-                      - wallet
-                    description: Type of sender
-                    example: go_account
-                  senderId:
-                    type: string
-                    description: Unique identifier of sender
-                    example: 67bc4b038f5408faefbfc8edcf6e6577
-                    minLength: 1
-                    pattern: ^[0-9a-f]{32}$
-                  sendAmount:
-                    type: string
-                    description: Amount sent in transaction
-                    example: '500'
-                    minLength: 1
-                  receiver:
-                    type: string
-                    description: Receiver identifier
-                    example: trust
-                    minLength: 1
-                  receiverType:
-                    type: string
-                    enum:
-                      - go_account
-                      - address
-                    description: Type of receiver
-                    example: go_account
-                  receiverId:
-                    type: string
-                    description: Unique identifier of receiver
-                    example: 6698e670115059e2efe672436a3aea3b
-                    minLength: 1
-                    pattern: ^[0-9a-f]{32}$
-                  receiveAmount:
-                    type: string
-                    description: Amount received in transaction
-                    example: '500'
-                    minLength: 1
-                  status:
-                    type: string
-                    enum:
-                      - initiated
-                      - signed
-                      - unconfirmed
-                      - confirmed
-                      - rejected
-                      - failed
-                    description: Current status of transaction
-                    example: confirmed
-                  createdAt:
-                    type: string
-                    description: Timestamp when transaction was created
-                    example: '2025-04-04T09:26:21.600Z'
-                  updatedAt:
-                    type: string
-                    description: Timestamp when transaction was last updated
-                    example: '2025-04-04T09:26:21.600Z'
-                  pendingApprovalId:
-                    nullable: true
-                    type: string
-                    minLength: 1
-                    description: Pending approval id
-                required:
-                  - txId
-                  - orderId
-                  - assetId
-                  - type
-                  - sender
-                  - senderType
-                  - senderId
-                  - sendAmount
-                  - receiver
-                  - receiverType
-                  - receiverId
-                  - receiveAmount
-                  - status
-                  - createdAt
-                  - updatedAt
-                  - pendingApprovalId
-                description: List of transactions associated with the order
-            metadata:
-              type: string
-              description: Additional metadata about the order
-              minLength: 1
-            orderMethod:
-              type: string
-              enum:
-                - issuer_direct
-                - client_deposit
-              description: 'How the order was initiated: issuer-direct or standard client deposit flow'
-              example: issuer_direct
-            createdAt:
-              type: string
-              description: Timestamp when the order was created
-              example: '2025-04-04T09:25:48.216Z'
-              format: date-time
-              title: ISO Date String
-            updatedAt:
-              type: string
-              description: Timestamp when the order was last updated
-              example: '2025-04-04T09:55:09.136Z'
-              format: date-time
-              title: ISO Date String
-            memo:
-              type: string
-              description: Optional free-text memo or comment annotating the order.
-              example: 'Payment for invoice #1234'
-            pendingApprovalId:
-              type: string
-              description: The id of the pending approval created for the order, if policy evaluation required one
-              example: 677cfdceca8396cf5f7534ddeb8d11e3
-              minLength: 1
-        - $ref: '#/components/schemas/OrderResponseBase'
-        - $ref: '#/components/schemas/OrderResponseRequiredFields'
-    OrderResponseBase:
-      title: OrderResponseBase
-      type: object
-      properties:
-        id:
-          type: string
-          description: Unique identifier for the order
-          example: 95bdbd9c-9cdc-41a4-ae70-165387b7aa51
-          format: uuid
-          title: uuid
-        type:
-          type: string
-          enum:
-            - mint
-            - burn
-            - reward
-          description: Type of order operation
-          example: mint
-        status:
-          type: string
-          enum:
-            - created
-            - confirmed_fiat_deposit
-            - confirmed_token_deposit
-            - initiated_burn_token_transfer
-            - completed_burn_token_transfer
-            - approved_mint
-            - triggering_mint
-            - triggering_burn
-            - completed_burn
-            - approved_client_disbursal
-            - initiated_client_disbursal
-            - fulfilled
-            - failed_mint_initiation
-            - failed_mint_transaction
-            - failed_burn_transaction
-            - failed_burn_token_transfer
-            - failed_to_mint
-            - failed_to_burn
-            - failed_to_initiate_disbursal
-            - failed_to_complete_disbursal
-            - rejected
-            - failed
-            - expired
-            - triggering_mint_request
-            - completed_mint_request
-            - triggering_mint_offer
-            - completed_mint_offer
-            - triggering_mint_accept
-            - completed_mint_accept
-            - triggering_mint_transfer
-            - failed_to_mint_request
-            - failed_to_mint_offer
-            - failed_to_mint_accept
-            - failed_to_mint_transfer
-            - rejected_mint_transfer
-            - cancelled_mint_transfer
-            - expired_mint_transfer
-            - triggering_burn_request
-            - completed_burn_request
-            - triggering_burn_accept
-            - failed_to_burn_request
-            - failed_to_burn_accept
-            - pending_policy_approval
-            - policy_approved
-            - policy_rejected
-          description: Current status of the order
-          example: fulfilled
-        enterpriseId:
-          type: string
-          description: The Enterprise ID
-          example: 67bc4ae090e8af8f9b412d3d67e85252
-          minLength: 1
-          pattern: ^[0-9a-f]{32}$
-      required:
-        - id
-        - type
-        - status
-        - enterpriseId
     OrderResponseRequiredFields:
       title: OrderResponseRequiredFields
       type: object
