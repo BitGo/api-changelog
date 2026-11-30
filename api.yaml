@@ -47608,6 +47608,9 @@ paths:
                         - business
                   required:
                     - ownershipType
+                receiveAddress:
+                  type: string
+                  minLength: 1
               required:
                 - enterpriseId
                 - walletId
@@ -104650,12 +104653,23 @@ components:
     PostWhitelistResponse:
       title: PostWhitelistResponse
       type: object
+      description: |-
+        `amount`/`expiryTime`/`receiveAddress` are populated only on the `sdt`
+        flow (`custodyType: 'self'`) so the caller can render the small-deposit
+        prompt; they are `undefined` for every `hosted` flow (no behavior change
+        there).
       properties:
         whitelistId:
           type: string
           minLength: 1
         status:
           $ref: '#/components/schemas/PostWhitelistStatus'
+        amount:
+          type: string
+        expiryTime:
+          type: string
+        receiveAddress:
+          type: string
       required:
         - whitelistId
         - status
