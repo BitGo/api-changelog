@@ -380,246 +380,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PlatformError'
-  /api/v2/{coin}/walletshare/{shareId}:
-    get:
-      tags:
-        - Wallet share
-      summary: Get wallet share
-      description: Returns a wallet share, requires unlock if the wallet share includes a keychain.
-      operationId: v2.wallet.sharing.getshare
-      parameters:
-        - $ref: '#/components/parameters/pathCoin'
-        - $ref: '#/components/parameters/pathShareId'
-        - name: skipUnlock
-          in: query
-          description: True, if skipping unlock. Excludes keychain in response.
-          schema:
-            type: boolean
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/WalletShare'
-        '401':
-          description: Unauthorized
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PlatformPlatformError'
-    post:
-      tags:
-        - Wallet share
-      summary: Update a wallet share
-      operationId: v2.wallet.sharing.updateshare
-      parameters:
-        - $ref: '#/components/parameters/pathCoin'
-        - $ref: '#/components/parameters/pathShareId'
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                state:
-                  $ref: '#/components/schemas/PlatformWalletShareState'
-                encryptedPrv:
-                  type: string
-                  description: |
-                    Private key encrypted by the accepting user, used when accepting a wallet share to add to the user's keychains for using the wallet.
-                    Required when accepting a share that includes a keychain or when userMultiKeyRotationRequired is true.
-                pub:
-                  type: string
-                  description: |
-                    Public key of the accepting user. Required for multi-user-key wallet shares (when userMultiKeyRotationRequired is true).
-                    Optional for non-multi-user-key wallets. If provided for non-multi-user-key wallets, it will be validated against the wallet's user key public key.
-                keyId:
-                  type: string
-                  description: |
-                    Key ID for key rotation verification (deprecated).
-                signature:
-                  type: string
-                  description: |
-                    Signature for key rotation verification (deprecated).
-                payload:
-                  type: string
-                  description: |
-                    Payload for key rotation verification (deprecated).
-                webauthnInfo:
-                  type: object
-                  description: |
-                    Passkey PRF wallet encryption data. When provided alongside encryptedPrv
-                    on a hot wallet, attaches the passkey device metadata to the user key.
-                  required:
-                    - prfSalt
-                    - otpDeviceId
-                    - encryptedPrv
-                  properties:
-                    prfSalt:
-                      type: string
-                      description: PRF salt used for key derivation.
-                    otpDeviceId:
-                      type: string
-                      description: The passkey OTP device ID.
-                    encryptedPrv:
-                      type: string
-                      description: Private key encrypted with the PRF-derived key.
-              required:
-                - state
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PlatformUpdateWalletShareResponse'
-    delete:
-      summary: Cancel a wallet share
-      description: |-
-        Cancels a pending outgoing wallet share, or rejects an incoming share.
-        The share must not have been accepted yet.
-      operationId: v2.wallet.sharing.cancelshare
-      tags:
-        - Wallet
-      parameters:
-        - name: coin
-          in: path
-          required: true
-          schema:
-            $ref: '#/components/schemas/CoinNonEmptyString'
-        - name: shareId
-          description: ''
-          in: path
-          required: true
-          schema:
-            type: string
-            example: 59cd72485007a239fb00282ed480da1f
-            minLength: 1
-            pattern: ^[0-9a-f]{32}$
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/UpdateWalletShareResponse'
-        '401':
-          description: Unauthorized
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PlatformError'
-        '404':
-          description: Not Found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PlatformError'
-  /api/v2/enterprise/{enterpriseId}:
-    put:
-      tags:
-        - Enterprise
-      summary: Update enterprise
-      operationId: enterprise.update
-      parameters:
-        - $ref: '#/components/parameters/pathEnterpriseId'
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/UpdateEnterprise'
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PlatformEnterprise'
-        '202':
-          description: Accepted
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/V1EnterpriseUpdateAccepted'
-        '400':
-          description: Bad Request
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PlatformPlatformError'
-        '404':
-          description: Not Found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PlatformPlatformError'
-    get:
-      summary: Get enterprise
-      operationId: enterprise.getById
-      tags:
-        - Enterprise
-      parameters:
-        - name: excludeV1Wallets
-          description: True, if excluding "wallets" field containing v1 wallet addresses from the enterprise
-          in: query
-          schema:
-            type: boolean
-        - name: expandTotalWalletsCount
-          description: True, if returning the total number of wallets for this enterprise
-          in: query
-          schema:
-            type: boolean
-        - name: enterpriseId
-          in: path
-          required: true
-          schema:
-            $ref: '#/components/schemas/EnterpriseIdString'
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/GetEnterpriseResponse'
-        '400':
-          description: Bad Request
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PlatformError'
-        '404':
-          description: Not Found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PlatformError'
-  /api/v2/user/session:
-    get:
-      summary: Get session
-      description: Returns the session associated with access token passed via the `Authorization` header.
-      operationId: user.getsession
-      tags:
-        - User
-      parameters: []
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  session:
-                    $ref: '#/components/schemas/OAuthAccessToken'
-                required:
-                  - session
-        '401':
-          description: Unauthorized
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PlatformError'
   /api/address-book/v1/block-list:
     get:
       summary: Get Block Lists
@@ -37919,108 +37679,6 @@ paths:
                             type: string
                 required:
                   - user
-  /api/v1/enterprise/{enterpriseId}/user:
-    get:
-      tags:
-        - Enterprise
-      summary: List enterprise users
-      operationId: enterprise.user.list
-      parameters:
-        - $ref: '#/components/parameters/pathEnterpriseId'
-        - name: allowInactiveUsers
-          in: query
-          description: Whether inactive Users whose emails are unverified should be returned as well
-          schema:
-            type: boolean
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/EnterpriseUsersResponse'
-        '400':
-          description: Bad Request
-          content:
-            application/json:
-              schema:
-                oneOf:
-                  - $ref: '#/components/schemas/PlatformError3'
-                  - $ref: '#/components/schemas/InvalidEnterpriseId'
-        '404':
-          description: Not Found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PlatformError3'
-  /api/v2/enterprise/{enterpriseId}/walletLimits:
-    get:
-      tags:
-        - Enterprise
-      summary: Get enterprise's wallet limits
-      operationId: enterprise.walletLimits
-      parameters:
-        - $ref: '#/components/parameters/pathEnterpriseId'
-        - $ref: '#/components/parameters/coinSingleOrList'
-        - name: isCustodial
-          in: query
-          description: Whether custodial limits should be returned
-          schema:
-            type: boolean
-            enum:
-              - true
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/WalletLimitsResponse'
-        '400':
-          description: Bad Request
-          content:
-            application/json:
-              schema:
-                oneOf:
-                  - $ref: '#/components/schemas/PlatformError3'
-                  - $ref: '#/components/schemas/InvalidEnterpriseId'
-        '404':
-          description: Not Found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PlatformError3'
-  /api/v2/{coin}/enterprise/{enterpriseId}/feeAddressBalance:
-    get:
-      tags:
-        - Enterprise
-      summary: Get gas tank balance
-      description: Returns gas tank balance and address for an asset.
-      operationId: v2.enterprise.feeAddressBalance
-      parameters:
-        - $ref: '#/components/parameters/pathEnterpriseId'
-        - $ref: '#/components/parameters/pathCoin'
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/FeeAddressBalanceResponse'
-        '400':
-          description: Bad Request
-          content:
-            application/json:
-              schema:
-                oneOf:
-                  - $ref: '#/components/schemas/PlatformError3'
-                  - $ref: '#/components/schemas/InvalidEnterpriseId'
-        '404':
-          description: Not Found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PlatformError3'
   /api/v2/enterprise/{enterpriseId}/transfer:
     get:
       tags:
@@ -38276,36 +37934,6 @@ paths:
                   - $ref: '#/components/schemas/InvalidUserId'
         '404':
           description: Not Found
-  /api/v2/user/sharingkey:
-    post:
-      tags:
-        - User
-      summary: Get another users public key for wallet sharing
-      operationId: user.sharingkey
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/UserSharingKey'
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/User'
-        '400':
-          description: Bad Request
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PlatformError3'
-        '404':
-          description: Not Found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PlatformError3'
   /api/v2/{coin}/wallet/{walletId}/transfer:
     get:
       tags:
@@ -38513,34 +38141,6 @@ paths:
                 properties:
                   session:
                     $ref: '#/components/schemas/LockedSession'
-  /api/v2/user/unlock:
-    post:
-      description: |
-        Unlocks the current user session, enabling operations that require
-        an unlocked token, such as sending a transaction. Call this endpoint
-        if an API returns a `401` response with the `needsUnlock`
-        body parameter set to `true`.
-
-        **Note:** Unlocking a token with spending limits, removes all spending limits from the token.
-      tags:
-        - User
-      summary: Unlock session
-      operationId: user.unlock
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/UnlockRequest'
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  session:
-                    $ref: '#/components/schemas/Session1'
   /api/v2/{coin}/wallet:
     post:
       tags:
@@ -39041,20 +38641,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PlatformError3'
-  /api/v2/walletshares:
-    get:
-      tags:
-        - Wallet share
-      summary: List wallet shares
-      description: List shares of all wallets with other BitGo users. Returns only wallets on which the current user has spend permission.
-      operationId: v2.wallet.sharing.listallshares
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ListWalletSharesResponse'
   /api/v1/{coin}/walletshare/{shareId}:
     get:
       tags:
@@ -39076,7 +38662,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/WalletShare1'
+                $ref: '#/components/schemas/WalletShare'
         '401':
           description: Unauthorized
           content:
@@ -49661,6 +49247,177 @@ paths:
               schema:
                 type: object
                 properties: {}
+  /api/v1/enterprise/{enterpriseId}/user:
+    get:
+      summary: List enterprise users
+      description: Returns the admin and non-admin users of an enterprise.
+      operationId: enterprise.user.list
+      tags:
+        - Enterprise
+      x-internal: false
+      parameters:
+        - name: allowInactiveUsers
+          description: Whether inactive users whose emails are unverified should be returned as well
+          in: query
+          schema:
+            type: boolean
+        - name: enterpriseId
+          description: The enterprise ID
+          in: path
+          required: true
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/PublicID1'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  adminUsers:
+                    type: array
+                    items:
+                      type: object
+                      description: The users with admin permission on the enterprise
+                      properties:
+                        id:
+                          type: string
+                          description: The unique identifier for the user
+                        username:
+                          type: string
+                          description: The username of the user
+                        permissions:
+                          type: array
+                          items:
+                            type: string
+                            enum:
+                              - admin
+                              - auditor
+                              - wallet.create
+                            description: The permissions the user has on this enterprise only, empty when the user has none
+                        identity:
+                          type: object
+                          description: The identity information of the user
+                          properties:
+                            kyc:
+                              allOf:
+                                - $ref: '#/components/schemas/EnterpriseUserListItemKyc'
+                              description: The KYC information, an empty object for requests made by users who are not enterprise admins
+                          required:
+                            - kyc
+                        firstName:
+                          type: string
+                          description: The first name of the user
+                        lastName:
+                          type: string
+                          description: The last name of the user
+                        fullName:
+                          type: string
+                          description: The full name of the user
+                        isActive:
+                          type: boolean
+                          description: Whether the user is active
+                        email:
+                          allOf:
+                            - $ref: '#/components/schemas/EnterpriseUserListItemEmail'
+                          description: The email address of the user and whether it has been verified
+                        verified:
+                          type: boolean
+                          description: Whether the email address of the user has been verified
+                      required:
+                        - id
+                        - username
+                        - permissions
+                        - identity
+                  nonAdminUsers:
+                    type: array
+                    items:
+                      type: object
+                      description: The users without admin permission on the enterprise
+                      properties:
+                        id:
+                          type: string
+                          description: The unique identifier for the user
+                        username:
+                          type: string
+                          description: The username of the user
+                        permissions:
+                          type: array
+                          items:
+                            type: string
+                            enum:
+                              - admin
+                              - auditor
+                              - wallet.create
+                            description: The permissions the user has on this enterprise only, empty when the user has none
+                        identity:
+                          type: object
+                          description: The identity information of the user
+                          properties:
+                            kyc:
+                              allOf:
+                                - $ref: '#/components/schemas/EnterpriseUserListItemKyc'
+                              description: The KYC information, an empty object for requests made by users who are not enterprise admins
+                          required:
+                            - kyc
+                        firstName:
+                          type: string
+                          description: The first name of the user
+                        lastName:
+                          type: string
+                          description: The last name of the user
+                        fullName:
+                          type: string
+                          description: The full name of the user
+                        isActive:
+                          type: boolean
+                          description: Whether the user is active
+                        email:
+                          allOf:
+                            - $ref: '#/components/schemas/EnterpriseUserListItemEmail'
+                          description: The email address of the user and whether it has been verified
+                        verified:
+                          type: boolean
+                          description: Whether the email address of the user has been verified
+                      required:
+                        - id
+                        - username
+                        - permissions
+                        - identity
+                  count:
+                    type: number
+                    description: The total number of users returned
+                  incomplete:
+                    type: boolean
+                    description: True when the enterprise has more than 500 users, so some may be missing from the result
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/PlatformError'
+                  - $ref: '#/components/schemas/InvalidEnterpriseId1'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
   /api/v1/user/login:
     post:
       summary: Login Request
@@ -49704,6 +49461,69 @@ paths:
                 $ref: '#/components/schemas/PlatformError'
         '401':
           description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /api/v2/{coin}/enterprise/{enterpriseId}/feeAddressBalance:
+    get:
+      summary: Get gas tank balance
+      description: Returns the gas tank balance and address of the enterprise for an asset.
+      operationId: v2.enterprise.feeAddressBalance
+      tags:
+        - Enterprise
+      x-internal: false
+      parameters:
+        - name: coin
+          description: The coin or token ticker symbol
+          in: path
+          required: true
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/CoinNonEmptyString'
+        - name: enterpriseId
+          description: The enterprise ID
+          in: path
+          required: true
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/PublicID1'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  balance:
+                    type: string
+                    description: The total balance in the enterprise gas tank
+                  address:
+                    type: string
+                    description: The gas tank (fee) address associated with the enterprise
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/PlatformError'
+                  - $ref: '#/components/schemas/InvalidEnterpriseId1'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not Found
           content:
             application/json:
               schema:
@@ -52920,6 +52740,10 @@ paths:
                   description: Specifies a custom destination address for the transaction's change output(s)
                   example: 2MvrwRYBAuRtPTiZ5MyKg42Ke55W3fZJfZS
                   maxLength: 250
+                allowExternalChangeAddress:
+                  type: boolean
+                  default: false
+                  description: '[UTXO only] Allow `changeAddress` to be an address outside this wallet.'
                 txFormat:
                   type: string
                   enum:
@@ -54578,6 +54402,203 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PlatformError'
+  /api/v2/{coin}/walletshare/{shareId}:
+    delete:
+      summary: Cancel a wallet share
+      description: |-
+        Cancels a pending outgoing wallet share, or rejects an incoming share.
+        The share must not have been accepted yet.
+      operationId: v2.wallet.sharing.cancelshare
+      tags:
+        - Wallet
+      parameters:
+        - name: coin
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/CoinNonEmptyString'
+        - name: shareId
+          description: ''
+          in: path
+          required: true
+          schema:
+            type: string
+            example: 59cd72485007a239fb00282ed480da1f
+            minLength: 1
+            pattern: ^[0-9a-f]{32}$
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdateWalletShareResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+    get:
+      summary: Get wallet share
+      description: Returns a wallet share, requires unlock if the wallet share includes a keychain.
+      operationId: v2.wallet.sharing.getshare
+      tags:
+        - Wallet share
+      x-internal: false
+      parameters:
+        - name: skipUnlock
+          description: Set to `true` to skip the unlock check. The keychain is then left out of the response when the session is locked. A repeated parameter is read as not set
+          in: query
+          schema:
+            oneOf:
+              - type: string
+              - type: array
+                items:
+                  type: string
+        - name: coin
+          description: A cryptocurrency or token ticker symbol
+          in: path
+          required: true
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/CoinNonEmptyString'
+        - name: shareId
+          description: The ID of the wallet share
+          in: path
+          required: true
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/PublicID1'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WalletShareRecord'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformErrorNeedsOTP'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+    post:
+      summary: Update a wallet share
+      description: Updates a wallet share, typically to accept or cancel it. Accepting a share adds the user to the wallet.
+      operationId: v2.wallet.sharing.updateshare
+      tags:
+        - Wallet share
+      x-internal: false
+      parameters:
+        - name: coin
+          description: A cryptocurrency or token ticker symbol
+          in: path
+          required: true
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/CoinNonEmptyString'
+        - name: shareId
+          description: The ID of the wallet share
+          in: path
+          required: true
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/PublicID1'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: |-
+                Update V2 Wallet Share Request Body
+
+                The request body for updating a wallet share: the new state of the share and, when the share is accepted, the key material of the accepting user.
+              properties:
+                state:
+                  allOf:
+                    - $ref: '#/components/schemas/WalletShareState1'
+                  description: |-
+                    The new state of the wallet share.
+
+                    Accept a share with `accepted` or cancel it with `canceled`.
+                encryptedPrv:
+                  type: string
+                  description: |-
+                    Private key encrypted by the accepting user.
+
+                    Used when accepting a wallet share to add to the user's keychains for using the wallet. Required when accepting a share that includes a keychain or when userMultiKeyRotationRequired is true.
+                pub:
+                  type: string
+                  description: |-
+                    Public key of the accepting user.
+
+                    Required for multi-user-key wallet shares (when userMultiKeyRotationRequired is true). Optional for other wallets, and validated against the wallet's user key public key if provided.
+                webauthnInfo:
+                  oneOf:
+                    - $ref: '#/components/schemas/webauthnInfoCreateUserKey'
+                    - $ref: '#/components/schemas/webauthnInfo'
+                  description: |-
+                    Passkey PRF wallet encryption data.
+
+                    When provided alongside encryptedPrv on a hot wallet, attaches the passkey device metadata to the user key. With an `enterpriseId` the PRF salt is checked against that enterprise and the user must be a member of it.
+              required:
+                - state
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdateWalletShareResponse'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
   /api/v2/{coin}/walletshare/{shareId}/resendemail:
     post:
       summary: Resend a wallet share invitation email
@@ -55022,6 +55043,160 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PlatformError'
+  /api/v2/enterprise/{enterpriseId}:
+    get:
+      summary: Get enterprise
+      operationId: enterprise.getById
+      tags:
+        - Enterprise
+      parameters:
+        - name: excludeV1Wallets
+          description: True, if excluding "wallets" field containing v1 wallet addresses from the enterprise
+          in: query
+          schema:
+            type: boolean
+        - name: expandTotalWalletsCount
+          description: True, if returning the total number of wallets for this enterprise
+          in: query
+          schema:
+            type: boolean
+        - name: enterpriseId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/EnterpriseIdString'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetEnterpriseResponse'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+    put:
+      summary: Update enterprise details
+      description: 'Updates an enterprise: the number of required approvals, agreement acceptances, policy acknowledgements, tax form submissions, distributed custody, labels, single sign-on settings, archiving, and admin settings.'
+      operationId: enterprise.update
+      tags:
+        - Enterprise
+      x-internal: false
+      parameters:
+        - name: enterpriseId
+          description: The enterprise ID
+          in: path
+          required: true
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/PublicID1'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: |-
+                Update Enterprise Request Body
+
+                The request body for updating an enterprise. Only the fields that are present are changed, and an agreement acceptance, a tax form submission, or a settings change can each be sent on its own.
+              properties:
+                legalIdentifiers:
+                  type: object
+                  description: The legal identifiers of the enterprise.
+                  properties:
+                    legalPersonName:
+                      type: string
+                    legalPersonNameIdentifierType:
+                      $ref: '#/components/schemas/LegalPersonNameIdentifierType'
+                  required:
+                    - legalPersonNameIdentifierType
+                approvalsRequired:
+                  type: number
+                  description: |-
+                    How many enterprise admins are required for an action to fire.
+
+                    Must be at least 1 and lower than the number of enterprise admins.
+                distributedCustody:
+                  type: object
+                  description: |-
+                    Parameters associated with distributed custody enterprises.
+
+                    To remove `signingBitgoOrg`, set it to null.
+                  properties:
+                    signingBitgoOrg:
+                      nullable: true
+                      allOf:
+                        - $ref: '#/components/schemas/BitgoOrg2'
+                  required:
+                    - signingBitgoOrg
+                usersViewAllWallets:
+                  type: boolean
+                  description: Allow users to view all wallets.
+                preferredUi:
+                  type: string
+                  enum:
+                    - bg23
+                    - ''
+                    - bg25-inst
+                    - bg25-retail
+                    - kintsugi
+                  description: The UI that this enterprise prefers to use.
+                settings:
+                  type: object
+                  description: Enterprise admin settings to change.
+                  properties:
+                    withdrawalAttestationRequired:
+                      type: boolean
+                      description: |-
+                        Require withdrawals to be confirmed with the initiator's passkey.
+
+                        Only an enterprise admin can change it. On an enterprise with more than one admin the change needs approval from other admins and the response is 202.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Enterprise2'
+        '202':
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdateEnterpriseDetailsAccepted'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
   /api/v2/enterprise/{enterpriseId}/availableassets:
     get:
       summary: List available assets
@@ -55115,7 +55290,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Freeze'
+                $ref: '#/components/schemas/Freeze1'
         '400':
           description: Bad Request
           content:
@@ -55326,7 +55501,7 @@ paths:
   /api/v2/enterprise/{enterpriseId}/tssconfig:
     get:
       summary: Get enterprise MPC config
-      description: This api fetches the enterprise MPC config if it exists. The caller of this API must have view permissions on the enterprise.
+      description: This api fetches the enterprise MPC config if it exists. The caller of this API must have view permissions on the enterprise. Access tokens require the `enterprise_view_all` or `enterprise_manage_all` scope.
       operationId: v2.enterprise.tssconfig.get
       tags:
         - Enterprise
@@ -55355,6 +55530,12 @@ paths:
                 oneOf:
                   - $ref: '#/components/schemas/PlatformError'
                   - $ref: '#/components/schemas/InvalidEnterpriseId1'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
         '404':
           description: Not Found
           content:
@@ -56226,6 +56407,99 @@ paths:
                 oneOf:
                   - $ref: '#/components/schemas/PlatformError'
                   - $ref: '#/components/schemas/InvalidEnterpriseId1'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /api/v2/enterprise/{enterpriseId}/walletLimits:
+    get:
+      summary: Get enterprise wallet limits
+      description: Returns the wallet count, and for admins the wallet limit, for each requested coin on the enterprise.
+      operationId: enterprise.walletLimits
+      tags:
+        - Enterprise
+      x-internal: false
+      parameters:
+        - name: coin
+          description: Filter by coin or list of coins. All supported coins are returned when omitted
+          in: query
+          schema:
+            type: array
+            items:
+              type: string
+              description: Filter by coin or list of coins. All supported coins are returned when omitted
+              example: btc
+              minLength: 1
+        - name: isCustodial
+          description: Whether custodial limits should be returned. Only `true` is supported
+          in: query
+          schema:
+            type: string
+            enum:
+              - 'true'
+        - name: enterpriseId
+          description: The enterprise ID
+          in: path
+          required: true
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/PublicID1'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  walletLimits:
+                    type: array
+                    items:
+                      type: object
+                      description: The wallet count, and for admins the limit, for each coin
+                      properties:
+                        coin:
+                          allOf:
+                            - $ref: '#/components/schemas/CoinString'
+                          description: The coin the limit applies to
+                        count:
+                          type: number
+                          description: The number of wallets the caller can see for the coin
+                        limit:
+                          type: number
+                          description: The wallet limit for the coin. Only returned to enterprise admins and BitGo admins
+                        isCustodial:
+                          type: boolean
+                          enum:
+                            - true
+                          description: Set to true when custodial limits were requested
+                      required:
+                        - coin
+                        - count
+                required:
+                  - walletLimits
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/PlatformError'
+                  - $ref: '#/components/schemas/InvalidEnterpriseId1'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
         '404':
           description: Not Found
           content:
@@ -58221,6 +58495,7 @@ paths:
               - tradeOrder
               - whitelistApproved
               - whitelistRejected
+              - depositResolved
         - name: prevId
           in: query
           schema:
@@ -58763,6 +59038,7 @@ paths:
               - pendingDecryption
               - whitelistApproved
               - whitelistRejected
+              - depositResolved
               - allocationRequest
               - allocationAccepted
               - allocationSettlementFailed
@@ -60730,7 +61006,7 @@ paths:
   /api/v2/tssconfigs/ecdsa:
     delete:
       summary: Delete ECDSA MPC configurations
-      description: Deletes the ECDSA MPC configurations from all enterprises the user is an admin of.
+      description: Deletes the ECDSA MPC configurations from all enterprises the user is an admin of. Access tokens require the `enterprise_manage_all` scope.
       operationId: v2.tssconfigs.ecdsa.delete
       tags:
         - Transaction request
@@ -60758,9 +61034,15 @@ paths:
                     description: The number of deleted configurations
                 required:
                   - deletedCount
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
     get:
       summary: List ECDSA MPC configurations per enterprise
-      description: List all ECDSA MPC configurations from all enterprises for a user. Returns an empty array if the user's enterprise doesn't have any ECDSA MPC configurations.
+      description: List all ECDSA MPC configurations from all enterprises for a user. Returns an empty array if the user's enterprise doesn't have any ECDSA MPC configurations. Access tokens require the `enterprise_view_all` or `enterprise_manage_all` scope.
       operationId: v2.tssconfigs.ecdsa.get
       tags:
         - Transaction request
@@ -60792,6 +61074,12 @@ paths:
                     - ecdsa
         '400':
           description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '401':
+          description: Unauthorized
           content:
             application/json:
               schema:
@@ -60899,6 +61187,10 @@ paths:
                           - wallet_spend_enterprise
                           - wallet_approve_enterprise
                           - wallet_manage_enterprise
+                          - link_view
+                          - link_create
+                          - link_manage
+                          - link_spend
                           - settlement_network_read
                           - settlement_network_write
                           - portfolio_view
@@ -60919,6 +61211,10 @@ paths:
                     - `crypto_compare` - Call CryptoCompare API.
                     - `enterprise_manage_all` - Manage users and settings for any enterprise to which the user belongs.
                     - `enterprise_view_all` - View any enterprise to which the user belongs.
+                    - `link_view` - View your enterprise's Link accounts, transfers, addresses, balances, and permissions.
+                    - `link_create` - Create Link accounts and addresses, and activate your enterprise for Link.
+                    - `link_manage` - Update and remove your enterprise's Link accounts.
+                    - `link_spend` - Initiate transfers and deposits from your enterprise's Link accounts.
                     - `metamask_institutional` - [DEPRECATED] Enables using BitGo wallets in the MetaMask Institutional extension.
                     - `openid` - Verify your BitGo user ID using OpenID Connect.
                     - `pending_approval_update` - Approve or reject pending actions that require approval to proceed.
@@ -61218,6 +61514,10 @@ paths:
                       - wallet_spend_enterprise
                       - wallet_approve_enterprise
                       - wallet_manage_enterprise
+                      - link_view
+                      - link_create
+                      - link_manage
+                      - link_spend
                       - settlement_network_read
                       - settlement_network_write
                       - portfolio_view
@@ -61424,6 +61724,10 @@ paths:
                       - wallet_spend_enterprise
                       - wallet_approve_enterprise
                       - wallet_manage_enterprise
+                      - link_view
+                      - link_create
+                      - link_manage
+                      - link_spend
                       - settlement_network_read
                       - settlement_network_write
                       - portfolio_view
@@ -61633,6 +61937,208 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PlatformError'
+  /api/v2/user/session:
+    get:
+      summary: Get session
+      description: Returns the session associated with access token passed via the `Authorization` header.
+      operationId: user.getsession
+      tags:
+        - User
+      parameters: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  session:
+                    $ref: '#/components/schemas/OAuthAccessToken'
+                required:
+                  - session
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /api/v2/user/sharingkey:
+    post:
+      summary: Get another users public key for wallet sharing
+      description: Returns the public key of another user, derived for sharing a wallet from the caller to that user.
+      operationId: user.sharingkey
+      tags:
+        - User
+      x-internal: false
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: |-
+                Get V2 User Sharing Key Request Body
+
+                The request body for getting the public key that is used to share wallets with another user: the email address of that user.
+              properties:
+                email:
+                  type: string
+                  description: |-
+                    The email address of the user to share with.
+
+                    The user must share an enterprise with the caller and must have finished onboarding.
+              required:
+                - email
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  userId:
+                    type: string
+                    description: The ID of the user to share with.
+                    example: 59cd72485007a239fb00282ed480da1f
+                    pattern: ^[0-9a-f]{32}$
+                  pubkey:
+                    type: string
+                    description: The public key that is derived for the share.
+                  path:
+                    type: string
+                    description: The derivation path of the public key.
+                required:
+                  - userId
+                  - pubkey
+                  - path
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /api/v2/user/unlock:
+    post:
+      summary: Unlock session
+      description: Unlocks the current user session, enabling operations that require an unlocked token, such as sending a transaction. Call this endpoint if an API returns a `401` response with the `needsUnlock` body parameter set to `true`. Unlocking a token with spending limits removes all spending limits from the token.
+      operationId: user.unlock
+      tags:
+        - User
+      x-internal: false
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: |-
+                Unlock V2 User Session Request Body
+
+                The request body for unlocking the session of the caller: the second factor code, how long the session stays unlocked, and optional spending limits for the unlock.
+              properties:
+                otp:
+                  type: string
+                  description: |-
+                    Second factor authentication token.
+
+                    Required. A missing or incorrect code is answered with a 401 that asks for a code.
+                duration:
+                  type: number
+                  description: |-
+                    Number of seconds that the session will stay unlocked.
+
+                    A whole number from 1 to 3600. Defaults to 3600 seconds.
+                txValueLimit:
+                  oneOf:
+                    - type: number
+                    - type: string
+                  description: |-
+                    The total value that can be spent while the session is unlocked.
+
+                    A positive number. When it is set, only one transaction up to this value is allowed.
+                spendingLimits:
+                  type: array
+                  items:
+                    type: object
+                    description: |-
+                      Spending limits per coin for the unlock.
+
+                      Each coin must be a valid coin.
+                    properties:
+                      coin:
+                        allOf:
+                          - $ref: '#/components/schemas/CoinString'
+                        description: The coin the limit applies to.
+                      maxLimit:
+                        type: boolean
+                        description: Set to true for no limit on the coin.
+                      txValueLimit:
+                        oneOf:
+                          - type: string
+                          - type: number
+                        description: The limit in big units (for example BTC), as a string or a number. Ignored when `maxLimit` is true.
+                    required:
+                      - coin
+                allErc20TokensLimit:
+                  type: object
+                  description: |-
+                    The spending limit for all ERC20 tokens for the unlock.
+
+                    Ignored when absent.
+                  properties:
+                    enabled:
+                      type: boolean
+                      description: Whether the limit is enabled. Defaults to true.
+                    maxLimit:
+                      type: boolean
+                      description: Set to true for no limit on ERC20 tokens.
+                    txValueLimit:
+                      oneOf:
+                        - type: string
+                        - type: number
+                      description: The limit in small units (for example wei), as a string or a number. Ignored when `maxLimit` is true.
+              required:
+                - otp
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  session:
+                    allOf:
+                      - $ref: '#/components/schemas/AccessTokenResponse'
+                    description: The session after the unlock.
+                required:
+                  - session
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformErrorNeedsOTP'
   /api/v2/user/validatepasswordresettoken:
     get:
       summary: Validate Password Reset Token
@@ -65674,6 +66180,39 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PlatformError'
+  /api/v2/walletshares:
+    get:
+      summary: List wallet shares
+      description: List shares of all wallets with other BitGo users. Returns only wallets on which the current user has spend permission.
+      operationId: v2.wallet.sharing.listallshares
+      tags:
+        - Wallet share
+      x-internal: false
+      parameters:
+        - name: coin
+          description: A cryptocurrency or token ticker symbol. When set, only shares of that coin are returned
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WalletShareListing'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
   /api/v2/walletshares/count:
     get:
       summary: List counts of wallet shares
@@ -65686,7 +66225,7 @@ paths:
           in: query
           required: true
           schema:
-            $ref: '#/components/schemas/WalletShareState'
+            $ref: '#/components/schemas/WalletShareState1'
       responses:
         '200':
           description: OK
@@ -65706,7 +66245,8 @@ paths:
       description: |-
         Verify that a webhook notification comes from BitGo based on webhook signature and payload.
         If the X-Signature-SHA256 header is absent from the notification, use the [Create webhook secret](/reference/v2webhooksecretcreate#/) endpoint to generate a secret for your enterprise or organization.
-        The requester must be an admin of the specified enterprise or organization.
+        The requester must be an admin of the specified enterprise or organization and hold the `user_manage` or `enterprise_manage_all` scope.
+        Requests without either scope receive a 401 response.
       operationId: v2.webhook.notification.verify
       tags:
         - Webhook
@@ -65749,6 +66289,12 @@ paths:
                 $ref: '#/components/schemas/VerifyWebhookNotificationResponse'
         '400':
           description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '401':
+          description: Unauthorized
           content:
             application/json:
               schema:
@@ -71417,14 +71963,6 @@ components:
         type: array
         items:
           $ref: '#/components/schemas/Coin'
-    coinSingleOrList:
-      name: coin
-      in: query
-      description: Filter by coin(s)
-      schema:
-        type: array
-        items:
-          $ref: '#/components/schemas/Coin'
     dateGte:
       name: dateGte
       in: query
@@ -72209,21 +72747,6 @@ components:
       description: |-
         Base codec for acceleration intents. Replaces a stuck pending EVM transaction
         with a higher-fee version to accelerate confirmation (replace-by-fee).
-    AccelerationIntent1:
-      title: AccelerationIntent
-      allOf:
-        - type: object
-          properties:
-            intentType:
-              type: string
-              enum:
-                - acceleration
-            txid:
-              type: string
-          required:
-            - intentType
-            - txid
-        - $ref: '#/components/schemas/BaseIntent1'
     AcceptMintAgreementResponse:
       title: AcceptMintAgreementResponse
       type: object
@@ -72354,7 +72877,7 @@ components:
                         description: The maximum transaction value limit for the coin
                 allErc20TokensLimit:
                   $ref: '#/components/schemas/AllErc20TokenLimit'
-            - $ref: '#/components/schemas/Unlock'
+            - $ref: '#/components/schemas/Unlock1'
         user:
           type: string
           example: 59cd72485007a239fb00282ed480da1f
@@ -72503,19 +73026,6 @@ components:
             - type: string
             - type: number
           description: Override the on-chain nonce for this transaction.
-    AccountBaseBuildOptions1:
-      title: AccountBaseBuildOptions
-      type: object
-      properties:
-        nonce:
-          oneOf:
-            - type: string
-            - type: number
-    AccountBaseBuildOptions2:
-      type: object
-      properties:
-        nonce:
-          type: string
     AccountBaseConsolidateIntent:
       title: AccountBaseConsolidateIntent
       allOf:
@@ -72607,14 +73117,14 @@ components:
       title: AccountType
       type: string
       enum:
-        - individual
-        - entity
-    AccountType4:
+        - account
+        - sub_account
+    AccountType5:
       title: AccountType
       type: string
       enum:
-        - account
-        - sub_account
+        - individual
+        - entity
     Accounts:
       type: array
       items:
@@ -72961,18 +73471,6 @@ components:
             - poolKeyHash
             - dRepId
         - $ref: '#/components/schemas/StakeIntent'
-    AdaStakeIntent1:
-      title: Ada Stake
-      allOf:
-        - $ref: '#/components/schemas/StakeIntent2'
-        - type: object
-          properties:
-            poolKeyHash:
-              type: string
-              description: |
-                The pool key hash to which the coins will be delegated to.
-          required:
-            - poolKeyHash
     AdaStakingDelegation:
       title: ADA Staking Delegation
       allOf:
@@ -73187,21 +73685,13 @@ components:
           minLength: 1
       required:
         - userId
-    AdditionalEnterpriseInfo:
+    AdditionalEnterpriseInfo1:
       title: AdditionalEnterpriseInfo
       type: object
       properties:
         contact:
-          $ref: '#/components/schemas/GeographicAddress'
+          $ref: '#/components/schemas/GeographicAddress2'
     Address:
-      title: Address
-      type: object
-      properties:
-        address:
-          $ref: '#/components/schemas/optionalString'
-        option:
-          $ref: '#/components/schemas/optionalUnknownObject'
-    Address1:
       title: Address
       type: object
       properties:
@@ -74113,31 +74603,6 @@ components:
       required:
         - value
         - symbol
-    Amount1:
-      title: Amount
-      type: object
-      properties:
-        value:
-          type: string
-        symbol:
-          type: string
-      required:
-        - value
-        - symbol
-    Amount2:
-      type: object
-      properties:
-        value:
-          type: string
-          description: The value should be a valid number.
-          example: '100'
-        symbol:
-          type: string
-          description: The coin or token the value is referring to.
-          example: usdc
-      required:
-        - value
-        - symbol
     Amount3:
       type: object
       required:
@@ -74307,6 +74772,46 @@ components:
           required:
             - context
         - $ref: '#/components/schemas/PlatformErrorNoName4'
+    PlatformErrorNeedsOTP:
+      title: Api Error With OTP Challenge
+      allOf:
+        - type: object
+          properties:
+            needsOTP:
+              type: boolean
+              description: Whether a one-time password is required
+            needsUnlock:
+              type: boolean
+              description: Whether the session must be unlocked
+            request:
+              type: object
+              description: The security key challenge to answer
+              properties:
+                challenge:
+                  type: string
+                  description: The challenge to sign
+                registeredKeys:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      version:
+                        type: string
+                        enum:
+                          - U2F_V2
+                      keyHandle:
+                        type: string
+                    required:
+                      - version
+                    description: The security keys registered by the user
+              required:
+                - challenge
+                - registeredKeys
+        - $ref: '#/components/schemas/PlatformError'
+      description: |-
+        An unauthorized error that may ask the caller for a second factor.
+
+        Besides the ordinary error fields, a 401 that asks for a one-time password carries `needsOTP`, usually `needsUnlock`, and, when the user has a registered security key, the challenge to answer.
     PlatformErrorNoName:
       title: PlatformErrorNoName
       type: object
@@ -76076,24 +76581,6 @@ components:
     AuditLogType1:
       title: AuditLogType
       type: string
-    AuditableItem:
-      type: object
-      properties:
-        id:
-          type: string
-          description: Unique identifier for the date range.
-        startDate:
-          type: string
-          description: ISO 8601 Datetime (example at https://datatracker.ietf.org/doc/html/rfc3339#section-5.8). If present, will use as the start date of a new auditable item. If not present, will use the current date to create a new auditable item. Start date is inclusive, i.e. we will start billing/functionality at this instant and afterwards.
-        startReason:
-          type: string
-          description: An optional note describing the reason the auditable item was added/created.
-        endDate:
-          type: string
-          description: ISO 8601 Datetime (example at https://datatracker.ietf.org/doc/html/rfc3339#section-5.8). If present, will use as the end date of a new auditable item. If not present, we will set the endDate to null, and we will assume an indefinite range. endDate is exclusive, i.e. we will end billing/functionality up to but not at this particular time.
-        endReason:
-          type: string
-          description: An optional note describing the reason the auditable item was ended.
     AuthenticatorInfo:
       title: AuthenticatorInfo
       type: object
@@ -77361,12 +77848,12 @@ components:
           example: Small Company
         bitgoOrg:
           allOf:
-            - $ref: '#/components/schemas/BitgoOrg'
+            - $ref: '#/components/schemas/BitgoOrg2'
           description: BitGo Organization related to this entity
         kycState:
           $ref: '#/components/schemas/KycState'
         legalIdentifiers:
-          $ref: '#/components/schemas/LegalIdentifiers'
+          $ref: '#/components/schemas/LegalIdentifiers1'
         type:
           type: string
         latestSAVersionSigned:
@@ -77423,13 +77910,13 @@ components:
           example: false
         settings:
           allOf:
-            - $ref: '#/components/schemas/EnterpriseSettings'
+            - $ref: '#/components/schemas/EnterpriseSettings1'
           description: Settings controlled by enterprise admins
         createdAt:
           type: string
           description: ISO 8601 creation timestamp derived from the MongoDB ObjectId
         additionalEnterpriseInfo:
-          $ref: '#/components/schemas/AdditionalEnterpriseInfo'
+          $ref: '#/components/schemas/AdditionalEnterpriseInfo1'
         tradeOnboardingAgreement:
           allOf:
             - $ref: '#/components/schemas/OnboardingAgreement'
@@ -77505,7 +77992,7 @@ components:
                 description: IP address of the user
               bitgoOrg:
                 allOf:
-                  - $ref: '#/components/schemas/BitgoOrg'
+                  - $ref: '#/components/schemas/BitgoOrg2'
                 description: BitGo Organization related to this OTC services agreement
             required:
               - user
@@ -77535,7 +78022,7 @@ components:
                 description: The contract version that was accepted
               bitgoOrg:
                 allOf:
-                  - $ref: '#/components/schemas/BitgoOrg'
+                  - $ref: '#/components/schemas/BitgoOrg2'
                 description: The BitGo org the contract was accepted with
             required:
               - user
@@ -77544,7 +78031,7 @@ components:
               - bitgoOrg
         accountType:
           allOf:
-            - $ref: '#/components/schemas/AccountType'
+            - $ref: '#/components/schemas/AccountType5'
           description: Indicates which type of KYC process the enterprise has to complete
         businessModel:
           nullable: true
@@ -77588,7 +78075,7 @@ components:
           description: Time in seconds after which policies on this Enterprise cannot be updated
           example: 172800
         freeze:
-          $ref: '#/components/schemas/Freeze'
+          $ref: '#/components/schemas/Freeze1'
         bitgoEthKey:
           type: string
           description: The public portion of the ethererum key generated for the enterprise fee address
@@ -77764,7 +78251,7 @@ components:
           description: Check for video ID Users
         contract:
           allOf:
-            - $ref: '#/components/schemas/EnterpriseContract'
+            - $ref: '#/components/schemas/EnterpriseContract1'
           description: Contract information
         referralCode:
           allOf:
@@ -77782,7 +78269,7 @@ components:
           description: Opt Out of Points System Flag
         requestedBitgoOrg:
           allOf:
-            - $ref: '#/components/schemas/BitgoOrg'
+            - $ref: '#/components/schemas/BitgoOrg2'
           description: Requested BitGo Org
         requestedProducts:
           type: array
@@ -77938,44 +78425,6 @@ components:
           description: Override the on-chain nonce for this transaction.
       required:
         - intentType
-    BaseIntent1:
-      title: Intent
-      type: object
-      properties:
-        intentType:
-          $ref: '#/components/schemas/IntentType1'
-        sequenceId:
-          $ref: '#/components/schemas/optionalString'
-        comment:
-          $ref: '#/components/schemas/optionalString'
-        nonce:
-          oneOf:
-            - type: string
-            - type: number
-      required:
-        - intentType
-    BaseIntent2:
-      type: object
-      properties:
-        intentType:
-          type: string
-        sequenceId:
-          type: string
-          description: |
-            A `sequenceId` is a unique and arbitrary wallet identifier applied to transfers and transactions at creation. It is optional but highly recommended. With a `sequenceId` you can easily reference transfers and transactions&mdash;for example, to safely retry sending. Because BitGo only confirms one send request per `sequenceId` (and fails all subsequent attempts), you can retry sending without the risk of double spending. The `sequenceId` is only visible to users on the wallet and is not shared publicly. It is the responsibility of the caller to keep track of this ID.
-          example: abc123
-        comment:
-          type: string
-          description: The `comment` is only visible to users on the wallet and is not shared publicly.
-        nonce:
-          type: string
-          description: The 'nonce' of a transaction (optional)
-        memo:
-          type: string
-          description: |
-            A `memo` is an additional address feature necessary for identifying a transaction recipient beyond wallet address.
-      required:
-        - intentType
     BaseIntentWithAmount:
       title: BaseIntentWithAmount
       type: object
@@ -78101,18 +78550,6 @@ components:
           description: Human-readable memo attached to the transaction.
       required:
         - intentType
-    BaseIntentWithoutNonce1:
-      title: BaseIntentWithoutNonce
-      type: object
-      properties:
-        intentType:
-          $ref: '#/components/schemas/IntentType1'
-        sequenceId:
-          $ref: '#/components/schemas/optionalString'
-        comment:
-          $ref: '#/components/schemas/optionalString'
-      required:
-        - intentType
     BaseOAuthSetting:
       title: BaseOAuthSetting
       type: object
@@ -78208,25 +78645,6 @@ components:
           required:
             - stakingRequestId
         - $ref: '#/components/schemas/BaseIntent'
-    BaseStakeIntent1:
-      title: BaseStakeIntent
-      allOf:
-        - type: object
-          properties:
-            stakingRequestId:
-              type: string
-          required:
-            - stakingRequestId
-        - $ref: '#/components/schemas/BaseIntent1'
-    BaseStakeIntent2:
-      allOf:
-        - $ref: '#/components/schemas/BaseIntent2'
-        - type: object
-          properties:
-            stakingRequestId:
-              type: string
-          required:
-            - stakingRequestId
     BaseStakeIntentWithCalldata:
       title: Base Stake Intent with Calldata
       allOf:
@@ -78646,7 +79064,7 @@ components:
           required:
             - lightning
             - withdrawalDestination
-    BitgoOrg:
+    BitgoOrg2:
       title: BitgoOrg
       type: string
       enum:
@@ -80076,7 +80494,7 @@ components:
           description: Trading strategy of the business
         activeCoinTokens:
           type: string
-          pattern: ^[A-Za-zÀ-ÿĀ-ſƀ-ɏ\s'\-\.,()"]+$
+          pattern: ^[A-Za-zÀ-ÿĀ-ſƀ-ɏ0-9\s'\-\.,()"]+$
           description: Active cryptocurrencies traded
         tradeVolumeUsd:
           type: string
@@ -80658,6 +81076,8 @@ components:
             updateId:
               type: string
             packageName:
+              type: string
+            userAuthorization:
               type: string
           required:
             - intentType
@@ -81966,11 +82386,6 @@ components:
           required:
             - type
         - $ref: '#/components/schemas/BaseShare'
-    CommitmentType:
-      type: string
-      enum:
-        - commitment
-      example: commitment
     ComplianceModel:
       title: ComplianceModel
       type: string
@@ -82347,30 +82762,6 @@ components:
       properties:
         keyDerivationPath:
           type: string
-    ConsolidateTokenIntent1:
-      title: Consolidate Token
-      allOf:
-        - $ref: '#/components/schemas/BaseIntent2'
-        - $ref: '#/components/schemas/EthBuildOptions1'
-        - type: object
-          properties:
-            intentType:
-              type: string
-              enum:
-                - consolidateToken
-            recipients:
-              type: array
-              items:
-                $ref: '#/components/schemas/RecipientEntry1'
-            consolidateId:
-              type: string
-              description: Consolidation ID of this consolidation transaction
-            keepAlive:
-              type: string
-              description: True, if excluding the minimum-funding amounts in an address during consolidation.
-          required:
-            - intentType
-            - recipients
     ConsolidateUnspentsRequest:
       type: object
       properties:
@@ -82689,26 +83080,6 @@ components:
         Execute a Wasm smart contract on a Cosmos-family chain. Supported on all
         Cosmos-family chains. The hash chain additionally supports fee-grant via
         the optional feeGranter field.
-    CosmosContractCallIntent1:
-      title: Cosmos Contract Call
-      allOf:
-        - $ref: '#/components/schemas/BaseIntent2'
-        - type: object
-          properties:
-            intentType:
-              type: string
-              enum:
-                - contractCall
-            contract:
-              type: string
-              description: The address of the contract to call.
-            msgHex:
-              type: string
-              description: The binary message data to send to the contract in hex format.
-          required:
-            - intentType
-            - contract
-            - msgHex
     CosmosLikeClaimRewardsRequestEntityProperties:
       title: Cosmos-like claim rewards request entity properties
       allOf:
@@ -83888,29 +84259,9 @@ components:
           properties:
             bitgoOrg:
               allOf:
-                - $ref: '#/components/schemas/BitgoOrg'
+                - $ref: '#/components/schemas/BitgoOrg2'
               description: BitGo Organization related to this custody service agreement
         - $ref: '#/components/schemas/OnboardingAgreement'
-    CustodyServicesAgreement:
-      type: object
-      description: Information about the signed custody services agreement
-      properties:
-        user:
-          $ref: '#/components/schemas/Id'
-        date:
-          type: string
-          format: date-time
-          description: The date when the agreement was signed
-        ip:
-          type: string
-          description: The IP address from which the agreement was signed
-        bitgoOrg:
-          allOf:
-            - $ref: '#/components/schemas/PlatformBitgoOrg'
-            - description: The Trust entity for which the CSA was signed. Used to prevent switching custodians after signing. May be undefined for legacy agreements signed before this field was added.
-      required:
-        - user
-        - date
     CustomChangeKeySignatures:
       type: object
       properties:
@@ -83924,44 +84275,6 @@ components:
         Signatures for the keys which will be used to derive custom change addresses.
 
         **Note:** These signatures may only be set once for each wallet and are not modifiable after being set.
-    DOTBuildOptions:
-      allOf:
-        - $ref: '#/components/schemas/AccountBaseBuildOptions2'
-        - type: object
-          properties:
-            fee:
-              $ref: '#/components/schemas/DOTFeeOptions'
-    DOTClaimIntent:
-      title: Dot Claim Unstake
-      allOf:
-        - $ref: '#/components/schemas/DOTBuildOptions'
-        - $ref: '#/components/schemas/WithdrawIntent2'
-    DOTFeeOptions:
-      type: object
-      properties:
-        amount:
-          type: string
-        unit:
-          type: string
-          enum:
-            - baseUnit
-            - cpu
-            - ram
-        formula:
-          type: string
-          enum:
-            - fixed
-            - feeRate
-            - perKB
-            - custom
-        type:
-          type: string
-          enum:
-            - base
-            - max
-            - tip
-      required:
-        - amount
     DateAndPlaceOfBirth:
       title: DateAndPlaceOfBirth
       type: object
@@ -84930,15 +85243,7 @@ components:
       type: object
       properties:
         signingBitgoOrg:
-          $ref: '#/components/schemas/BitgoOrg'
-    DistributedCustodyUpdateEnterprise:
-      type: object
-      description: Parameters associated with distributed custody enterprises. If you want to remove 'signingBitgoOrg', set it to null.
-      properties:
-        signingBitgoOrg:
-          type: string
-          description: BitGo Organization related to this entity. Allowed values are BitGo Inc, BitGo Trust, BitGo New York, BitGo Germany, BitGo Switzerland, Frankfurt DE Trust, BitGo Sister Trust 1, BitGo Korea, BitGo Singapore, null
-          nullable: true
+          $ref: '#/components/schemas/BitgoOrg2'
     Document:
       type: object
       properties:
@@ -85598,40 +85903,6 @@ components:
               required:
                 - amount
         - $ref: '#/components/schemas/AccountBaseBuildOptions'
-    DotAccountBaseBuildOptions1:
-      title: DotAccountBaseBuildOptions
-      allOf:
-        - type: object
-          properties:
-            fee:
-              type: object
-              properties:
-                amount:
-                  oneOf:
-                    - type: string
-                    - type: number
-                formula:
-                  type: string
-                  enum:
-                    - fixed
-                    - feeRate
-                    - perKB
-                    - custom
-                type:
-                  type: string
-                  enum:
-                    - base
-                    - max
-                    - tip
-                unit:
-                  type: string
-                  enum:
-                    - baseUnit
-                    - cpu
-                    - ram
-              required:
-                - amount
-        - $ref: '#/components/schemas/AccountBaseBuildOptions1'
     DotAddress:
       title: Dot Address
       type: object
@@ -85743,20 +86014,6 @@ components:
             - owner
         - $ref: '#/components/schemas/PaymentIntent'
         - $ref: '#/components/schemas/DotAccountBaseBuildOptions'
-    DotPaymentIntent1:
-      title: DOT Payment Intent
-      allOf:
-        - type: object
-          properties:
-            proxy:
-              $ref: '#/components/schemas/DotProxy'
-            owner:
-              $ref: '#/components/schemas/optionalString'
-          required:
-            - proxy
-            - owner
-        - $ref: '#/components/schemas/PaymentIntent1'
-        - $ref: '#/components/schemas/DotAccountBaseBuildOptions1'
     DotProxy:
       title: DotProxy
       type: object
@@ -85790,24 +86047,6 @@ components:
         - $ref: '#/components/schemas/StakeIntent'
         - $ref: '#/components/schemas/DotAccountBaseBuildOptions'
         - $ref: '#/components/schemas/BaseIntentWithAmount'
-    DotStakingIntent1:
-      title: DOT Staking Intent
-      allOf:
-        - type: object
-          properties:
-            amount:
-              $ref: '#/components/schemas/Amount1'
-            stakingProxy:
-              type: string
-            addToStake:
-              $ref: '#/components/schemas/optionalBoolean'
-            addProxy:
-              $ref: '#/components/schemas/optionalBoolean'
-          required:
-            - amount
-            - stakingProxy
-        - $ref: '#/components/schemas/StakeIntent1'
-        - $ref: '#/components/schemas/DotAccountBaseBuildOptions1'
     DotStakingRequest:
       title: DOT
       allOf:
@@ -85875,22 +86114,6 @@ components:
         - $ref: '#/components/schemas/UnstakeIntent'
         - $ref: '#/components/schemas/DotAccountBaseBuildOptions'
         - $ref: '#/components/schemas/BaseIntentWithAmount'
-    DotUnstakingIntent1:
-      title: DOT Unstaking Intent
-      allOf:
-        - type: object
-          properties:
-            amount:
-              $ref: '#/components/schemas/Amount1'
-            stakingProxy:
-              type: string
-            stopStaking:
-              $ref: '#/components/schemas/optionalBoolean'
-          required:
-            - amount
-            - stakingProxy
-        - $ref: '#/components/schemas/UnstakeIntent1'
-        - $ref: '#/components/schemas/DotAccountBaseBuildOptions1'
     DotUnstakingTransactionProperties:
       title: DOT Unstaking Transaction Properties
       allOf:
@@ -86000,18 +86223,6 @@ components:
           - contractType
           - contractVersion
           - userAgreesToTerms
-    ETHSignMessageIntent:
-      title: Eth sign message
-      allOf:
-        - $ref: '#/components/schemas/BaseIntent2'
-        - type: object
-          properties:
-            intentType:
-              type: string
-              enum:
-                - signMessage
-          required:
-            - intentType
     EcdsaConfig:
       title: EcdsaConfig
       type: object
@@ -86176,10 +86387,6 @@ components:
       required:
         - email
         - verified
-    EmergencyPhone:
-      type: string
-      description: Phone number for emergencies
-      example: '+11234567890'
     EnableBridgingApiResponse:
       title: EnableBridgingApiResponse
       type: object
@@ -86244,30 +86451,6 @@ components:
             - intentType
             - enableTokens
         - $ref: '#/components/schemas/BaseIntent'
-    EnableTokenIntent1:
-      title: EnableTokenIntent
-      allOf:
-        - type: object
-          properties:
-            intentType:
-              type: string
-              enum:
-                - enableToken
-            enableTokens:
-              type: array
-              items:
-                type: object
-                properties:
-                  name:
-                    type: string
-                  address:
-                    $ref: '#/components/schemas/optionalString'
-                required:
-                  - name
-          required:
-            - intentType
-            - enableTokens
-        - $ref: '#/components/schemas/BaseIntent1'
     EncryptedShare:
       title: EncryptedShare
       allOf:
@@ -86310,7 +86493,7 @@ components:
         - version
         - lastError
         - updatedAt
-    Enterprise:
+    Enterprise2:
       title: Enterprise
       allOf:
         - type: object
@@ -86333,22 +86516,6 @@ components:
             acceptedInvite:
               type: boolean
         - $ref: '#/components/schemas/BaseEnterprise'
-    EnterpriseAccountType:
-      type: string
-      description: Indicates which type of KYC process the enterprise has to complete
-      enum:
-        - individual
-        - entity
-    EnterpriseActiveKits:
-      type: array
-      items:
-        allOf:
-          - $ref: '#/components/schemas/AuditableItem'
-          - $ref: '#/components/schemas/EnterpriseKitName'
-    EnterpriseActivePricingType:
-      allOf:
-        - $ref: '#/components/schemas/AuditableItem'
-        - $ref: '#/components/schemas/EnterprisePricingType'
     EnterpriseAdminAction:
       title: Require enterprise-admin approval
       type: object
@@ -86435,14 +86602,7 @@ components:
               default: false
         operator:
           $ref: '#/components/schemas/OperatorType'
-    EnterpriseAvailableUI:
-      type: string
-      enum:
-        - bg23
-        - bg25-inst
-        - bg25-retail
-        - kintsugi
-    EnterpriseContract:
+    EnterpriseContract1:
       title: EnterpriseContract
       type: object
       properties:
@@ -86526,28 +86686,6 @@ components:
         - archivedCount
         - frozenCount
         - deletedCount
-    EnterpriseKitName:
-      type: object
-      properties:
-        name:
-          type: string
-          enum:
-            - default
-            - wallet
-            - custody
-            - liquidity
-            - cryptoCompare
-    EnterpriseKits:
-      type: array
-      items:
-        type: object
-        properties:
-          name:
-            $ref: '#/components/schemas/EnterpriseKitName'
-          datesActive:
-            type: array
-            items:
-              $ref: '#/components/schemas/AuditableItem'
     EnterpriseMember:
       title: EnterpriseMember
       type: string
@@ -86557,29 +86695,6 @@ components:
         This type represents the member permission that can be assigned to a user when adding them to an enterprise
 
         1. 'member': Receive invitations to wallets
-    EnterprisePermission:
-      type: string
-      enum:
-        - admin
-    EnterprisePricingType:
-      type: object
-      properties:
-        name:
-          type: string
-          enum:
-            - starter
-            - growth
-    EnterprisePricingTypes:
-      type: array
-      items:
-        type: object
-        properties:
-          name:
-            $ref: '#/components/schemas/EnterprisePricingType'
-          datesActive:
-            type: array
-            items:
-              $ref: '#/components/schemas/AuditableItem'
     EnterpriseSendLabel:
       title: EnterpriseSendLabel
       type: object
@@ -86610,7 +86725,7 @@ components:
         - address
         - enterpriseId
         - label
-    EnterpriseSettings:
+    EnterpriseSettings1:
       title: EnterpriseSettings
       type: object
       description: |-
@@ -86673,54 +86788,6 @@ components:
       required:
         - id
         - name
-    EnterpriseUser:
-      type: object
-      properties:
-        id:
-          $ref: '#/components/schemas/Id'
-        username:
-          $ref: '#/components/schemas/Email'
-        firstName:
-          type: string
-          description: User first name
-          example: Jane
-        lastName:
-          type: string
-          description: User last name
-          example: Doe
-        fullName:
-          type: string
-          description: User full name
-          example: Jane Doe
-        isActive:
-          type: boolean
-        email:
-          type: object
-          properties:
-            email:
-              $ref: '#/components/schemas/Email'
-            verified:
-              type: boolean
-              description: User has verified their email
-        verified:
-          type: boolean
-          description: User has verified their email
-        identity:
-          type: object
-          properties:
-            kyc:
-              type: object
-              properties:
-                hasVideoID:
-                  type: boolean
-                  example: true
-                  description: User has done initial video ID
-                overallState:
-                  $ref: '#/components/schemas/UserKycState'
-                required:
-                  type: boolean
-                  example: true
-                  description: Sanction screening is required for this User
     EnterpriseUserAction:
       title: Require approval from a set of enterprise users
       type: object
@@ -86812,6 +86879,34 @@ components:
           type: boolean
           description: true, if multiple values can be provided, i.e. as a list of values. When false only one value can be provided, i.e. a list with more than one element will be rejected.
           example: true
+    EnterpriseUserListItemEmail:
+      title: EnterpriseUserListItemEmail
+      type: object
+      description: The email address of an enterprise user and whether it has been verified.
+      properties:
+        email:
+          type: string
+          description: The email address of the user
+        verified:
+          type: boolean
+          description: Whether the email address has been verified
+      required:
+        - email
+        - verified
+    EnterpriseUserListItemKyc:
+      title: EnterpriseUserListItemKyc
+      type: object
+      description: The KYC information of an enterprise user, only filled in for requests made by enterprise admins.
+      properties:
+        hasVideoID:
+          type: boolean
+          description: Whether the user has completed video ID verification
+        overallState:
+          type: string
+          description: The overall state of KYC verification
+        required:
+          type: boolean
+          description: Whether KYC is required for the user
     EnterpriseUserPermission:
       title: EnterpriseUserPermission
       type: string
@@ -86870,23 +86965,6 @@ components:
               default: false
         operator:
           $ref: '#/components/schemas/OperatorType'
-    EnterpriseUsersResponse:
-      type: object
-      properties:
-        adminUsers:
-          type: array
-          items:
-            $ref: '#/components/schemas/EnterpriseUser'
-        nonAdminUsers:
-          type: array
-          items:
-            $ref: '#/components/schemas/EnterpriseUser'
-        count:
-          type: integer
-          description: The total number of Users returned.
-        incomplete:
-          type: boolean
-          description: Set to true if the Enterprise has at least 500 v1 or v2 wallets. If there are more than 500 wallets (either v1 or v2) it could mean that some Wallets were not considered for finding all Users.
     EnterpriseValue:
       title: Enterprise
       type: object
@@ -87055,7 +87133,7 @@ components:
           type: array
           items:
             oneOf:
-              - $ref: '#/components/schemas/Enterprise'
+              - $ref: '#/components/schemas/Enterprise2'
               - $ref: '#/components/schemas/EnterpriseStub'
         nextBatchPrevId:
           type: string
@@ -87074,7 +87152,7 @@ components:
           type: array
           items:
             oneOf:
-              - $ref: '#/components/schemas/Enterprise'
+              - $ref: '#/components/schemas/Enterprise2'
               - $ref: '#/components/schemas/EnterpriseStub'
       required:
         - enterprises
@@ -87421,19 +87499,6 @@ components:
         Replace a stuck pending EVM transaction with a higher-fee version to
         accelerate confirmation. Supply the original transaction's txid and new
         feeOptions that exceed the original.
-    EthAccelerationIntent1:
-      title: ETH Acceleration Intent
-      allOf:
-        - type: object
-          properties:
-            feeOptions:
-              oneOf:
-                - $ref: '#/components/schemas/FeeOption'
-                - $ref: '#/components/schemas/EIP1559FeeOptions'
-          required:
-            - feeOptions
-        - $ref: '#/components/schemas/AccelerationIntent1'
-        - $ref: '#/components/schemas/EthBuildOptionsWithoutFeeOptions1'
     EthBuildOptions:
       title: EthBuildOptions
       allOf:
@@ -87467,33 +87532,6 @@ components:
                 - $ref: '#/components/schemas/optionalNumber'
               description: Index of the wallet address to use as the sender.
         - $ref: '#/components/schemas/AccountBaseBuildOptions'
-    EthBuildOptions1:
-      title: EthBuildOptions
-      allOf:
-        - type: object
-          properties:
-            feeOptions:
-              oneOf:
-                - $ref: '#/components/schemas/FeeOption'
-                - $ref: '#/components/schemas/EIP1559FeeOptions'
-            hopParams:
-              type: object
-              properties:
-                gasPriceMax:
-                  $ref: '#/components/schemas/optionalNumber'
-                paymentId:
-                  $ref: '#/components/schemas/optionalString'
-                userReqSig:
-                  $ref: '#/components/schemas/optionalString'
-              required:
-                - gasPriceMax
-                - paymentId
-                - userReqSig
-            receiveAddress:
-              $ref: '#/components/schemas/optionalString'
-            senderAddressIndex:
-              $ref: '#/components/schemas/optionalNumber'
-        - $ref: '#/components/schemas/AccountBaseBuildOptions1'
     EthBuildOptionsWithoutFeeOptions:
       title: EthBuildOptionsWithoutFeeOptions
       allOf:
@@ -87522,29 +87560,6 @@ components:
                 - $ref: '#/components/schemas/optionalNumber'
               description: Index of the wallet address to use as the sender.
         - $ref: '#/components/schemas/AccountBaseBuildOptions'
-    EthBuildOptionsWithoutFeeOptions1:
-      title: EthBuildOptionsWithoutFeeOptions
-      allOf:
-        - type: object
-          properties:
-            hopParams:
-              type: object
-              properties:
-                gasPriceMax:
-                  $ref: '#/components/schemas/optionalNumber'
-                paymentId:
-                  $ref: '#/components/schemas/optionalString'
-                userReqSig:
-                  $ref: '#/components/schemas/optionalString'
-              required:
-                - gasPriceMax
-                - paymentId
-                - userReqSig
-            receiveAddress:
-              $ref: '#/components/schemas/optionalString'
-            senderAddressIndex:
-              $ref: '#/components/schemas/optionalNumber'
-        - $ref: '#/components/schemas/AccountBaseBuildOptions1'
     EthCommonStakingRequestEntityProperties:
       title: Common Ethereum staking request entity properties
       allOf:
@@ -87621,18 +87636,6 @@ components:
           allOf:
             - $ref: '#/components/schemas/optionalNumber'
           description: Index of the wallet address to use as the sender.
-    EthFillNonceBuildOptions1:
-      title: EthFillNonceBuildOptions
-      type: object
-      properties:
-        feeOptions:
-          oneOf:
-            - $ref: '#/components/schemas/FeeOption'
-            - $ref: '#/components/schemas/EIP1559FeeOptions'
-        receiveAddress:
-          $ref: '#/components/schemas/optionalString'
-        senderAddressIndex:
-          $ref: '#/components/schemas/optionalNumber'
     EthFillNonceIntent:
       title: ETH Fill Nonce Intent
       allOf:
@@ -87642,13 +87645,6 @@ components:
         Submit a zero-value self-send to consume a specific nonce on
         EVM-compatible chains. Used to unblock transaction queues when a nonce gap
         has formed.
-    EthFillNonceIntent1:
-      title: ETH Fill Nonce Intent
-      allOf:
-        - type: object
-          properties: {}
-        - $ref: '#/components/schemas/FillNonceIntent1'
-        - $ref: '#/components/schemas/EthFillNonceBuildOptions1'
     EthLikeStakeIntent:
       title: EthLike Stake Intent
       allOf:
@@ -87704,17 +87700,6 @@ components:
         Transfer ETH or ERC-20 tokens to one or more recipients on EVM-compatible
         chains. Specify recipients with their address and amount. Optionally
         override fee settings via feeOptions.
-    EthPaymentIntent1:
-      title: ETH Payment Intent
-      allOf:
-        - type: object
-          properties:
-            selfSend:
-              $ref: '#/components/schemas/optionalBoolean'
-          required:
-            - selfSend
-        - $ref: '#/components/schemas/PaymentIntent1'
-        - $ref: '#/components/schemas/EthBuildOptions1'
     EthStakingDelegation:
       title: ETH Staking Delegation
       allOf:
@@ -87763,26 +87748,6 @@ components:
         pre-created staking request from the BitGo staking service. All validator
         fields (pubkey, withdrawalCredentials, signature, depositDataRoot) are
         provided by the staking service.
-    EthStakingIntent1:
-      title: ETH Staking Intent
-      allOf:
-        - type: object
-          properties:
-            pubkey:
-              type: string
-            withdrawalCredentials:
-              type: string
-            signature:
-              type: string
-            depositDataRoot:
-              type: string
-          required:
-            - pubkey
-            - withdrawalCredentials
-            - signature
-            - depositDataRoot
-        - $ref: '#/components/schemas/StakeIntent1'
-        - $ref: '#/components/schemas/EthBuildOptions1'
     EthStakingRequest:
       title: ETH
       allOf:
@@ -88694,17 +88659,6 @@ components:
       title: Fee
       allOf:
         - $ref: '#/components/schemas/FeeObject'
-    FeeAddressBalanceResponse:
-      type: object
-      properties:
-        balance:
-          type: string
-          description: |
-            Total balance in enterprise gas tank.
-        address:
-          type: string
-          description: |
-            The gas tank (fee) address associated with the enterprise.
     FeeAddressTransferIntent:
       title: Fee Address Transfer Intent
       allOf:
@@ -88899,23 +88853,6 @@ components:
         Base codec for fill-nonce intents. Submits a zero-value self-send to consume
         a specific nonce on EVM-compatible chains. Used to unblock transaction queues
         when a nonce gap has formed.
-    FillNonceIntent1:
-      title: FillNonceIntent
-      allOf:
-        - type: object
-          properties:
-            intentType:
-              type: string
-              enum:
-                - fillNonce
-            nonce:
-              oneOf:
-                - type: string
-                - type: number
-          required:
-            - intentType
-            - nonce
-        - $ref: '#/components/schemas/BaseIntentWithoutNonce1'
     FilteringConditions:
       type: object
       description: |
@@ -89209,7 +89146,7 @@ components:
           enum:
             - 403
       description: Forbidden error response
-    Freeze:
+    Freeze1:
       title: Freeze
       type: object
       properties:
@@ -89421,7 +89358,25 @@ components:
         - restricted
         - unavailable
         - unavailable_user_kyc
-    GeographicAddress:
+    GeographicAddress1:
+      title: GeographicAddress
+      type: object
+      properties:
+        addressLine:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        townName:
+          type: string
+          minLength: 1
+        countrySubDivision:
+          type: string
+          minLength: 1
+        postcode:
+          type: string
+          minLength: 1
+    GeographicAddress2:
       title: GeographicAddress
       type: object
       properties:
@@ -89453,24 +89408,6 @@ components:
         country:
           type: string
           description: ISO 3166-1 Alpha-3 country code
-    GeographicAddress2:
-      title: GeographicAddress
-      type: object
-      properties:
-        addressLine:
-          type: array
-          items:
-            type: string
-            minLength: 1
-        townName:
-          type: string
-          minLength: 1
-        countrySubDivision:
-          type: string
-          minLength: 1
-        postcode:
-          type: string
-          minLength: 1
     GetAccountBalancesResponse:
       title: GetAccountBalancesResponse
       type: object
@@ -90065,7 +90002,7 @@ components:
             - tags
             - hasScimClient
             - banners
-        - $ref: '#/components/schemas/Enterprise'
+        - $ref: '#/components/schemas/Enterprise2'
     GetEnterpriseUserSigningKeyResponse:
       title: GetEnterpriseUserSigningKeyResponse
       type: object
@@ -91141,6 +91078,10 @@ components:
                 - staking_bera_block_reward
                 - staking
                 - defi_deposit
+                - erc7984_wrap_approve
+                - erc7984_wrap
+                - erc7984_unwrap
+                - erc7984_finalize_unwrap
               description: Transfer subtype
             tags:
               type: array
@@ -93061,13 +93002,6 @@ components:
       type: string
       pattern: ^[0-9a-f]{32}$
       example: 59cd72485007a239fb00282ed480da1f
-    IdArray:
-      type: array
-      items:
-        $ref: '#/components/schemas/Id'
-      example:
-        - 585951a5df8380e0e3063e9f
-        - 585951a5df8380e0e304a553
     IdVerificationActionRequest:
       title: BitGo ID Verification
       type: object
@@ -94519,41 +94453,6 @@ components:
         - export
         - import
         - importtoc
-    IntentType1:
-      title: IntentType
-      type: string
-      enum:
-        - payment
-        - transferToken
-        - consolidate
-        - consolidateToken
-        - fanout
-        - stake
-        - unstake
-        - delegate
-        - undelegate
-        - switchValidator
-        - claim
-        - stakeClaimRewards
-        - pledge
-        - vote
-        - createAccount
-        - updateAccount
-        - addTrustLine
-        - removeTrustLine
-        - signMessage
-        - signTypedStructuredData
-        - enableToken
-        - authorize
-        - acceleration
-        - fillNonce
-        - walletRecovery
-        - contractCall
-        - deactivate
-        - customTx
-        - closeAssociatedTokenAccount
-        - delegateResource
-        - undelegateResource
     IntentType11:
       title: IntentType1
       type: string
@@ -95653,7 +95552,7 @@ components:
         - inreview
         - flagged
         - flagged_retry_allowed
-    LegalIdentifiers:
+    LegalIdentifiers1:
       title: LegalIdentifiers
       type: object
       properties:
@@ -95678,7 +95577,7 @@ components:
               type: string
               minLength: 1
             geographicAddress:
-              $ref: '#/components/schemas/GeographicAddress2'
+              $ref: '#/components/schemas/GeographicAddress1'
             nationalIdentification:
               $ref: '#/components/schemas/NationalIdentification'
           required:
@@ -96157,7 +96056,7 @@ components:
                               description: The maximum transaction value limit for the coin
                       allErc20TokensLimit:
                         $ref: '#/components/schemas/AllErc20TokenLimit'
-                  - $ref: '#/components/schemas/Unlock'
+                  - $ref: '#/components/schemas/Unlock1'
               user:
                 type: string
                 example: 59cd72485007a239fb00282ed480da1f
@@ -97161,17 +97060,6 @@ components:
           $ref: '#/components/schemas/WalletSharesCountSchema'
       required:
         - enterprises
-    ListWalletSharesResponse:
-      type: object
-      properties:
-        incoming:
-          type: array
-          items:
-            $ref: '#/components/schemas/WalletShare1'
-        outgoing:
-          type: array
-          items:
-            $ref: '#/components/schemas/WalletShare1'
     ListWalletWebhooksResponse:
       title: ListWalletWebhooksResponse
       type: object
@@ -98280,40 +98168,6 @@ components:
       type: string
       maxLength: 100
       description: A memo for this specific transaction. This format is only available for Stacks.
-    Message:
-      type: object
-      properties:
-        coin:
-          type: string
-          description: The coin associated with the wallet.
-        combineSigShare:
-          type: string
-        createdDate:
-          description: The date the message was created.
-          type: string
-          format: date-time
-        messageEncoded:
-          description: The message encoded as a hex string.
-          type: string
-        messageRaw:
-          description: The message as human readable text.
-          type: string
-        signatureShares:
-          type: array
-          items:
-            $ref: '#/components/schemas/PlatformSignatureShare'
-        state:
-          $ref: '#/components/schemas/PlatformTransactionRequestState'
-        txHash:
-          type: string
-          description: The signed hex of the message.
-        updatedDate:
-          description: The date when the message state was updated.
-          type: string
-          format: date-time
-      required:
-        - messageRaw
-        - state
     MessageIntent:
       title: MessageIntent
       type: object
@@ -98670,7 +98524,7 @@ components:
             dateAndPlaceOfBirth:
               $ref: '#/components/schemas/DateAndPlaceOfBirth'
             geographicAddress:
-              $ref: '#/components/schemas/GeographicAddress2'
+              $ref: '#/components/schemas/GeographicAddress1'
           required:
             - firstName
             - lastName
@@ -98705,18 +98559,6 @@ components:
           required:
             - recipients
         - $ref: '#/components/schemas/StakeIntent'
-    NearStakeIntent1:
-      title: Near Stake
-      allOf:
-        - $ref: '#/components/schemas/StakeIntent2'
-        - type: object
-          properties:
-            recipients:
-              type: array
-              items:
-                $ref: '#/components/schemas/RecipientEntry1'
-          required:
-            - recipients
     NearStakingDelegation:
       title: NEAR Staking Delegation
       allOf:
@@ -98784,18 +98626,6 @@ components:
           required:
             - recipients
         - $ref: '#/components/schemas/UnstakeIntent'
-    NearUnstakeIntent1:
-      title: Near Unstake
-      allOf:
-        - $ref: '#/components/schemas/UnstakeIntent2'
-        - type: object
-          properties:
-            recipients:
-              type: array
-              items:
-                $ref: '#/components/schemas/RecipientEntry1'
-          required:
-            - recipients
     NearWallet:
       title: Near Wallet
       type: object
@@ -98841,18 +98671,6 @@ components:
           required:
             - recipients
         - $ref: '#/components/schemas/WithdrawIntent'
-    NearWithdrawIntent1:
-      title: Near Claim Unstake
-      allOf:
-        - $ref: '#/components/schemas/WithdrawIntent2'
-        - type: object
-          properties:
-            recipients:
-              type: array
-              items:
-                $ref: '#/components/schemas/RecipientEntry1'
-          required:
-            - recipients
     NetWorth:
       type: string
       enum:
@@ -99525,7 +99343,7 @@ components:
                   type: object
                   additionalProperties:
                     $ref: '#/components/schemas/PerCoinLimit'
-            - $ref: '#/components/schemas/Unlock'
+            - $ref: '#/components/schemas/Unlock1'
           description: The unlock object, returned if this session is currently unlocked
         user:
           type: string
@@ -100262,7 +100080,7 @@ components:
         bitgoOrg:
           nullable: true
           allOf:
-            - $ref: '#/components/schemas/BitgoOrg'
+            - $ref: '#/components/schemas/BitgoOrg2'
         licenses:
           type: array
           items:
@@ -100349,7 +100167,7 @@ components:
         accountType:
           nullable: true
           allOf:
-            - $ref: '#/components/schemas/AccountType'
+            - $ref: '#/components/schemas/AccountType5'
         pricingType:
           nullable: true
           oneOf:
@@ -100881,6 +100699,7 @@ components:
         - tradeOrder
         - whitelistApproved
         - whitelistRejected
+        - depositResolved
     OsmoClaimRewardsRequestPOSTBody:
       title: Osmosis (OSMO) Claim Rewards Request
       type: object
@@ -100924,10 +100743,6 @@ components:
       allOf:
         - $ref: '#/components/schemas/UnStakingRequestPOSTBodyWithAmount'
       type: object
-    Otp:
-      type: string
-      example: '123456'
-      description: Second factor authentication token
     OtpType:
       title: OtpType
       type: string
@@ -101225,33 +101040,6 @@ components:
               required:
                 - intentType
                 - isTestTransaction
-    PaymentIntent1:
-      title: PaymentIntent
-      allOf:
-        - type: object
-          properties:
-            intent:
-              type: string
-              enum:
-                - payment
-            recipients:
-              type: array
-              items:
-                type: object
-                properties:
-                  address:
-                    $ref: '#/components/schemas/Address1'
-                  amount:
-                    $ref: '#/components/schemas/Amount1'
-                  data:
-                    $ref: '#/components/schemas/optionalString'
-                required:
-                  - address
-                  - amount
-          required:
-            - intent
-            - recipients
-        - $ref: '#/components/schemas/BaseIntent1'
     PaymentStatus:
       title: PaymentStatus
       type: string
@@ -101756,101 +101544,6 @@ components:
         - info
         - state
         - scope
-    PendingApprovalAddressLabel:
-      description: Address labels of recipients in this Pending Approval
-      type: object
-      properties:
-        address:
-          $ref: '#/components/schemas/AddressString3'
-        label:
-          $ref: '#/components/schemas/AddressLabel'
-        walletLabel:
-          $ref: '#/components/schemas/WalletLabel'
-      required:
-        - address
-        - label
-    PendingApprovalEnterpriseInviteRequest:
-      title: Enterprise Invite Request
-      type: object
-      properties:
-        type:
-          type: string
-          enum:
-            - enterpriseInviteRequest
-        enterpriseInviteRequest:
-          type: object
-          properties:
-            action:
-              type: string
-              enum:
-                - add
-            email:
-              type: string
-              description: The email address of the user being invited
-            userId:
-              $ref: '#/components/schemas/Id'
-              description: The ID of the user being invited
-            isVideoIdUser:
-              type: boolean
-            enterpriseInfo:
-              type: object
-              properties:
-                id:
-                  $ref: '#/components/schemas/Id'
-                  description: The ID of the enterprise the user is being invited to
-                name:
-                  type: string
-                  description: The name of the enterprise the user is being invited to
-                requiredVerificationStep:
-                  type: string
-                  description: The required verification step needed (if any) before the user can join the enterprise
-                invitedBy:
-                  type: object
-                  properties:
-                    id:
-                      $ref: '#/components/schemas/Id'
-                      description: The ID of the user who invited the user
-                    fullName:
-                      type: string
-                      description: The full name of the user who invited the user
-                    email:
-                      type: string
-                      description: The email address of the user who invited the user
-    PendingApprovalEnterpriseModificationResponse:
-      title: Enterprise modification request
-      type: object
-      properties:
-        policyRuleRequest:
-          type: object
-          properties:
-            action:
-              type: string
-            updateEnterpriseRequest:
-              type: object
-              properties:
-                type:
-                  type: string
-                  enum:
-                    - updateEnterpriseRequest
-                action:
-                  type: string
-                  enum:
-                    - add
-                    - remove
-                permission:
-                  type: string
-                  enum:
-                    - admin
-                userId:
-                  type: string
-                email:
-                  allOf:
-                    - $ref: '#/components/schemas/PlatformEmail'
-                  description: E-Mail address of newly added users
-        type:
-          type: string
-          enum:
-            - policyRuleRequest
     PendingApprovalInfo:
       title: PendingApprovalInfo
       type: object
@@ -102340,39 +102033,6 @@ components:
                 - oldValue
       required:
         - type
-    PendingApprovalPolicyRuleRequest:
-      title: Policy rule request
-      type: object
-      properties:
-        policyRuleRequest:
-          type: object
-          properties:
-            action:
-              type: string
-            update:
-              type: object
-              properties:
-                action:
-                  $ref: '#/components/schemas/PolicyRuleActions'
-                coin:
-                  $ref: '#/components/schemas/Coin'
-                condition:
-                  type: object
-                  properties:
-                    excludeTags:
-                      $ref: '#/components/schemas/IdArray'
-                    groupTags:
-                      $ref: '#/components/schemas/IdArray'
-                  additionalProperties: true
-                id:
-                  type: string
-                  description: the id of the rule that is being updated
-                type:
-                  $ref: '#/components/schemas/PolicyRuleTriggers'
-        type:
-          type: string
-          enum:
-            - policyRuleRequest
     PendingApprovalState:
       title: PendingApprovalState
       oneOf:
@@ -102424,77 +102084,6 @@ components:
         - pendingCustodianApproval
         - pendingManualTrustReview
         - pendingFraudRiskEvaluation
-    PendingApprovalTransactionRequest:
-      title: Transaction request (lite)
-      type: object
-      properties:
-        transactionRequest:
-          type: object
-          properties:
-            buildParams:
-              type: object
-            coinSpecific:
-              type: object
-            comment:
-              type: string
-            fee:
-              $ref: '#/components/schemas/IntegerOrString'
-            isUnsigned:
-              type: boolean
-            recipients:
-              type: array
-              items:
-                type: object
-                properties:
-                  address:
-                    $ref: '#/components/schemas/PlatformAddressString'
-                  amount:
-                    $ref: '#/components/schemas/PlatformIntegerOrIntegerString'
-                  data:
-                    type: string
-            requestedAmount:
-              $ref: '#/components/schemas/PlatformIntegerOrIntegerString'
-            sourceWallet:
-              $ref: '#/components/schemas/Id'
-            triggeredPolicy:
-              $ref: '#/components/schemas/Id'
-            validTransaction:
-              type: string
-            validTransactionHash:
-              type: string
-        type:
-          type: string
-          enum:
-            - transactionRequest
-    PendingApprovalTransactionRequestFull:
-      title: Transaction request (full)
-      type: object
-      properties:
-        transactionRequestFull:
-          type: object
-          properties:
-            txRequestId:
-              type: string
-            policyUniqueId:
-              $ref: '#/components/schemas/Id'
-            verificationItems:
-              type: array
-              items:
-                type: string
-            verificationRuleId:
-              type: string
-            videoApprovers:
-              $ref: '#/components/schemas/IdArray'
-            walletRebalanceEventId:
-              $ref: '#/components/schemas/Id'
-            txRequest:
-              $ref: '#/components/schemas/PlatformTransactionRequest'
-          required:
-            - txRequestId
-        type:
-          type: string
-          enum:
-            - transactionRequestFull
     PendingApprovalType:
       title: PendingApprovalType
       type: string
@@ -102520,58 +102109,6 @@ components:
         - skipped
         - failed
         - cancelled
-    PendingApprovalUpdateApprovalsRequiredRequest:
-      title: Update approvals required request
-      type: object
-      properties:
-        type:
-          type: string
-          enum:
-            - updateApprovalsRequiredRequest
-        updateApprovalsRequiredRequest:
-          type: object
-          properties:
-            requestedApprovalsRequired:
-              type: number
-    PendingApprovalUpdateEnterpriseSettingRequest:
-      title: Update enterprise setting request
-      type: object
-      properties:
-        type:
-          type: string
-          enum:
-            - updateEnterpriseSettingRequest
-        updateEnterpriseSettingRequest:
-          type: object
-          description: Requested enterprise setting changes, keyed by setting name.
-          properties:
-            withdrawalAttestationRequired:
-              type: object
-              properties:
-                oldValue:
-                  type: boolean
-                newValue:
-                  type: boolean
-              required:
-                - oldValue
-                - newValue
-    PendingApprovalUserChangeRequest:
-      title: User change request
-      type: object
-      properties:
-        type:
-          type: string
-          enum:
-            - userChangeRequest
-        userChangeRequest:
-          type: object
-          properties:
-            action:
-              type: string
-            permissions:
-              type: string
-            userChanged:
-              $ref: '#/components/schemas/Id'
     PendingApprovalsCountSchema:
       title: PendingApprovalsCountSchema
       type: object
@@ -102666,11 +102203,6 @@ components:
         - enterpriseId
         - userId
         - wallets
-    PlatformAdditionalEnterpriseInfo:
-      type: object
-      properties:
-        contact:
-          $ref: '#/components/schemas/PlatformGeographicAddress'
     PlatformAddressString:
       title: Address
       type: string
@@ -102710,217 +102242,6 @@ components:
       required:
         - error
         - requestId
-    PlatformBitgoOrg:
-      type: string
-      description: BitGo Organization related to this entity
-      enum:
-        - BitGo Inc
-        - BitGo Trust
-        - BitGo New York
-        - BitGo Germany
-        - BitGo Switzerland
-        - Frankfurt DE Trust
-        - BitGo Sister Trust 1
-        - BitGo Korea
-        - BitGo Singapore
-        - BitGo Europe ApS
-        - BitGo Mena Fze
-        - BitGo Custody MENA FZE
-        - BitGo India
-    PlatformCommitmentShare:
-      type: object
-      properties:
-        from:
-          allOf:
-            - $ref: '#/components/schemas/KeyShareSource'
-          description: The source of the commitment share.
-        to:
-          allOf:
-            - $ref: '#/components/schemas/KeyShareSource'
-          description: The recipient of the commitment share.
-        share:
-          type: string
-          description: The commitment share.
-        type:
-          allOf:
-            - $ref: '#/components/schemas/CommitmentType'
-            - default: commitment
-          description: The type of the commitment share.
-      required:
-        - from
-        - to
-        - share
-        - type
-    PlatformEmail:
-      type: string
-      format: email
-      example: user@example.com
-    PlatformEnterprise:
-      type: object
-      properties:
-        accountType:
-          $ref: '#/components/schemas/EnterpriseAccountType'
-        additionalEnterpriseInfo:
-          $ref: '#/components/schemas/PlatformAdditionalEnterpriseInfo'
-        admin:
-          type: object
-          properties:
-            policy:
-              $ref: '#/components/schemas/PlatformPolicy'
-        approvedVideoIdUsers:
-          type: array
-          items:
-            $ref: '#/components/schemas/Id'
-          description: IDs of users on the enterprise that are approved for custodial video ID
-        approvalsRequired:
-          type: integer
-          description: How many Enterprise Admins are required for action to fire
-          example: 1
-        bitgoEthKey:
-          type: string
-          description: The public portion of the ethererum key generated for the enterprise fee address
-        bitgoOrg:
-          $ref: '#/components/schemas/PlatformBitgoOrg'
-        canAccessBorrowing:
-          type: boolean
-          description: whether the enterprise has the licence for BitGo Prime Borrowing
-        canAccessLending:
-          type: boolean
-          description: whether the enterprise has the licence for BitGo Prime Lending
-        canAccessSettlement:
-          type: boolean
-          description: whether the enterprise has the licence to utilize settlement functionality
-        canAccessTrading:
-          type: boolean
-          description: whether the enterprise has the licence to access BitGo Trading
-        canCreateColdWallet:
-          type: boolean
-          description: whether the enterprise has the license to create cold wallets
-        canCreateCustodialWallets:
-          type: boolean
-          description: whether the enterprise has the license to create custodial wallets
-        canCreateHotWallet:
-          type: boolean
-          description: whether the enterprise has the license to create hot wallets
-        contract:
-          $ref: '#/components/schemas/PlatformEnterpriseContract'
-        custodyServicesAgreement:
-          $ref: '#/components/schemas/CustodyServicesAgreement'
-        emergencyPhone:
-          $ref: '#/components/schemas/EmergencyPhone'
-        ethFeeAddress:
-          type: string
-          description: The eth fee address used to pay for network transaction fees of this enterprise
-        freeze:
-          $ref: '#/components/schemas/PlatformFreeze'
-        id:
-          $ref: '#/components/schemas/Id'
-        mutablePolicyWindow:
-          type: integer
-          description: Time in seconds after which policies on this Enterprise cannot be updated
-          example: 172800
-        name:
-          type: string
-          example: Small Company
-        pricingTypes:
-          $ref: '#/components/schemas/EnterprisePricingTypes'
-        activePricingType:
-          $ref: '#/components/schemas/EnterpriseActivePricingType'
-        kits:
-          $ref: '#/components/schemas/EnterpriseKits'
-        activeKits:
-          $ref: '#/components/schemas/EnterpriseActiveKits'
-        primaryContact:
-          allOf:
-            - $ref: '#/components/schemas/Id'
-          description: The Id of the User who is the primary contact
-        preferredUi:
-          allOf:
-            - $ref: '#/components/schemas/EnterpriseAvailableUI'
-          description: The UI that this enterprise prefers to use
-        totalWalletsCount:
-          type: integer
-          description: The total number of wallets in the enterprise
-          example: 1
-        usersViewAllWallets:
-          $ref: '#/components/schemas/ViewAllWallets'
-        videoIdWaived:
-          $ref: '#/components/schemas/VideoIdWaived'
-        settings:
-          $ref: '#/components/schemas/PlatformEnterpriseSettings'
-      required:
-        - id
-    PlatformEnterpriseContract:
-      type: object
-      properties:
-        startDate:
-          type: string
-          description: The contract start date for an enterprise
-        endDate:
-          type: string
-          description: The contract end date for an enterprise
-    PlatformEnterpriseSettings:
-      type: object
-      description: Settings controlled by enterprise admins
-      properties:
-        withdrawalAttestationRequired:
-          type: boolean
-          description: Whether withdrawals must be confirmed with the initiator's passkey
-          example: false
-    PlatformFreeze:
-      type: object
-      properties:
-        time:
-          type: string
-          format: date-time
-          description: When the freeze started
-        expires:
-          type: string
-          format: date-time
-          description: When the freeze will end
-    PlatformGeographicAddress:
-      type: object
-      properties:
-        name:
-          type: string
-          description: Legal name of the enterprise, not neccessarily the enterprise name
-        street:
-          type: string
-          description: Address line
-        street2:
-          type: string
-          nullable: true
-          description: Optional 2nd address line
-        suite:
-          type: string
-          description: Optional suite number
-        city:
-          type: string
-          description: City name
-        state:
-          type: string
-          description: State or region
-        postalCode:
-          type: string
-          description: Postcal code
-        country:
-          type: string
-          description: ISO 3166-1 Alpha-3 country code
-      example:
-        name: Jane Doe
-        street: '1'
-        street2: Wall Street
-        suite: '3'
-        city: New York
-        state: NY
-        postalCode: '10005'
-        country: USA
-    PlatformIntegerOrIntegerString:
-      oneOf:
-        - type: string
-          pattern: ^-?\d+$
-          example: '2000000'
-        - type: integer
     PlatformIntegerString:
       type: string
       pattern: ^-?\d+$
@@ -102948,16 +102269,6 @@ components:
                 - InvalidWalletId
           required:
             - name
-    PlatformLegalIdentifiers:
-      type: object
-      properties:
-        legalPersonName:
-          type: string
-          description: Legal name of the Enterprise
-      required:
-        - legalPersonName
-      example:
-        legalPersonName: Pineapple Capital Inc
     PlatformMultisigTypeVersion:
       type: string
       enum:
@@ -102971,116 +102282,6 @@ components:
       enum:
         - managed
         - permanent
-    PlatformPendingApproval:
-      title: Pending approval
-      type: object
-      properties:
-        id:
-          $ref: '#/components/schemas/Id'
-        coin:
-          $ref: '#/components/schemas/Coin'
-        wallet:
-          $ref: '#/components/schemas/Id'
-        enterprise:
-          $ref: '#/components/schemas/Id'
-        organization:
-          $ref: '#/components/schemas/Id'
-        creator:
-          $ref: '#/components/schemas/Id'
-        createDate:
-          type: string
-          format: date-time
-        info:
-          anyOf:
-            - $ref: '#/components/schemas/PendingApprovalTransactionRequest'
-            - $ref: '#/components/schemas/PendingApprovalTransactionRequestFull'
-            - $ref: '#/components/schemas/PendingApprovalUserChangeRequest'
-            - $ref: '#/components/schemas/PendingApprovalPolicyRuleRequest'
-            - $ref: '#/components/schemas/PendingApprovalUpdateApprovalsRequiredRequest'
-            - $ref: '#/components/schemas/PendingApprovalEnterpriseModificationResponse'
-            - $ref: '#/components/schemas/PendingApprovalEnterpriseInviteRequest'
-            - $ref: '#/components/schemas/PendingApprovalUpdateEnterpriseSettingRequest'
-        state:
-          $ref: '#/components/schemas/PlatformPendingApprovalState'
-        scope:
-          description: What kind of entity the Pending Approval is tied to
-          type: string
-          enum:
-            - enterprise
-            - wallet
-        userIds:
-          description: All the Users who should see this Pending Approval
-          type: array
-          items:
-            $ref: '#/components/schemas/Id'
-        approvalsRequired:
-          $ref: '#/components/schemas/ApprovalsRequired'
-        walletLabel:
-          type: string
-        resolvers:
-          type: array
-          items:
-            type: object
-            properties:
-              user:
-                type: string
-              date:
-                type: string
-              resolutionType:
-                type: string
-                enum:
-                  - approved
-                  - awaitingSignature
-                  - pending
-                  - pendingBitGoAdminApproval
-                  - pendingCryptographicApproval
-                  - pendingCustodianApproval
-                  - pendingFinalApproval
-                  - pendingIdVerification
-                  - pendingVideoApproval
-                  - processing
-                  - rejected
-              signatures:
-                type: array
-                items:
-                  type: string
-              videoApprover:
-                type: string
-              videoLink:
-                type: string
-              videoException:
-                type: string
-            required:
-              - user
-              - date
-              - resolutionType
-              - signatures
-        addressLabels:
-          type: array
-          items:
-            $ref: '#/components/schemas/PendingApprovalAddressLabel'
-    PlatformPendingApprovalState:
-      anyOf:
-        - $ref: '#/components/schemas/PlatformPendingApprovalStatePending'
-        - $ref: '#/components/schemas/PlatformPendingApprovalStateResolved'
-    PlatformPendingApprovalStatePending:
-      title: Pending
-      type: string
-      enum:
-        - pending
-        - awaitingSignature
-        - pendingFinalApproval
-        - pendingCustodianApproval
-        - pendingVideoApproval
-        - pendingIdVerification
-    PlatformPendingApprovalStateResolved:
-      title: Resolved
-      type: string
-      enum:
-        - approved
-        - processing
-        - rejected
-        - cancelled
     PlatformPolicy:
       type: object
       properties:
@@ -103128,238 +102329,6 @@ components:
         - lockDate
         - type
         - action
-    PlatformSignatureShare:
-      type: object
-      properties:
-        from:
-          allOf:
-            - $ref: '#/components/schemas/KeyShareSource'
-          description: The source of the signature share.
-        to:
-          allOf:
-            - $ref: '#/components/schemas/KeyShareSource'
-          description: The recipient of the signature share.
-        share:
-          type: string
-          description: The signature share.
-      required:
-        - from
-        - to
-        - share
-    PlatformTransaction:
-      type: object
-      properties:
-        state:
-          $ref: '#/components/schemas/PlatformTransactionState'
-        unsignedTx:
-          allOf:
-            - $ref: '#/components/schemas/TransactionRequestUnsignedTransaction'
-          description: Holds the unsigned transaction for this transaction in a tx-request.
-        signatureShares:
-          type: array
-          description: Only used for MPC coins. This is used to collect signature shares from and exchange them with the user. Holds the signature shares for this transaction in a tx-request.
-          items:
-            $ref: '#/components/schemas/PlatformSignatureShare'
-        commitmentShares:
-          type: array
-          description: Only used for MPC coins on EdDSA curve. This is used to collect commitment shares from and exchange them with the user. Holds the commitment shares for this transaction in a tx-request.
-          items:
-            $ref: '#/components/schemas/PlatformCommitmentShare'
-        txHash:
-          type: string
-          description: The hash of the transaction from the TxRequest that has been signed and is pending broadcast.
-        bitgoPaillierChallenge:
-          description: BitGo-to-user paillier challenge. Required when signing with ECDSA MPC wallets.
-          type: object
-          properties:
-            p:
-              type: array
-              items:
-                type: string
-      required:
-        - state
-        - unsignedTx
-    PlatformTransactionRequest:
-      anyOf:
-        - $ref: '#/components/schemas/PlatformTransactionRequestLite'
-        - $ref: '#/components/schemas/PlatformTransactionRequestFull'
-      required:
-        - txRequestId
-        - version
-        - latest
-        - walletId
-        - state
-        - date
-        - userId
-        - intent
-    PlatformTransactionRequestBase:
-      type: object
-      properties:
-        txRequestId:
-          type: string
-          description: A unique ID for the TxRequest document across all wallets. The combination of the txRequestId and version will always be unique.
-        version:
-          type: number
-          description: The version of the document. Data changes are done only with inserts and incrementing the version.
-        latest:
-          type: boolean
-          description: A boolean flag that indicates whether the document is the latest version of the TxRequest.
-        walletId:
-          type: string
-          description: The id of the Wallet the TxRequest is for.
-        walletType:
-          allOf:
-            - $ref: '#/components/schemas/WalletTypePublic'
-          description: The type describes who owns the keys to the wallet associated to the TxRequest.
-        enterpriseId:
-          type: string
-          description: If the wallet that owns the TxRequest is owned by an enterprise then this is the Id of said enterprise.
-        state:
-          $ref: '#/components/schemas/PlatformTransactionRequestState'
-        date:
-          allOf:
-            - $ref: '#/components/schemas/DateTime'
-          description: The date and time this version of the TxRequest document was created.
-        createdDate:
-          allOf:
-            - $ref: '#/components/schemas/DateTime'
-          description: The date and time the version 1 TxRequest document was created.
-        userId:
-          type: string
-          description: The Id of the User that produced this version of the TxRequest document. Could have created a new document or updated an existing document.
-        initiatedBy:
-          type: string
-          description: The Id of the User that originally created the TxRequest document (initiated the TxRequest).
-        updatedBy:
-          type: string
-          description: The Id of the User that last updated the TxRequest document. This is an alias for the userId field.
-        intent:
-          $ref: '#/components/schemas/TransactionRequestIntent'
-        intents:
-          type: array
-          items:
-            $ref: '#/components/schemas/TransactionRequestIntent'
-        pendingApprovalId:
-          type: string
-          description: The id of the Pending Approval that was created for the TxRequest if one was required.
-        isCanceled:
-          type: boolean
-          description: True, if the transaction request is canceled.
-      required:
-        - txRequestId
-        - version
-        - latest
-        - walletId
-        - state
-        - date
-        - createdDate
-        - userId
-        - initiatedBy
-        - updatedBy
-        - intents
-    PlatformTransactionRequestFull:
-      title: Full
-      allOf:
-        - $ref: '#/components/schemas/PlatformTransactionRequestBase'
-        - type: object
-          properties:
-            transactions:
-              description: Transaction information.
-              type: array
-              items:
-                $ref: '#/components/schemas/PlatformTransaction'
-            messages:
-              description: Messages for the transaction request.
-              type: array
-              items:
-                $ref: '#/components/schemas/Message'
-      required:
-        - txRequestId
-        - version
-        - latest
-        - walletId
-        - state
-        - date
-        - userId
-        - intent
-        - transactions
-    PlatformTransactionRequestLite:
-      title: Lite
-      allOf:
-        - $ref: '#/components/schemas/PlatformTransactionRequestBase'
-        - type: object
-          properties:
-            unsignedTxs:
-              type: array
-              description: Holds all unsigned transactions that will be used to fulfill the TxRequest for MPC wallets.
-              items:
-                $ref: '#/components/schemas/TransactionRequestUnsignedTransaction'
-            signatureShares:
-              type: array
-              description: Only used for MPC coins. This is used to collect signature shares from and exchange them with the user.
-              items:
-                $ref: '#/components/schemas/PlatformSignatureShare'
-            commitmentShares:
-              type: array
-              description: Only used for MPC coins on EdDSA curve. This is used to collect commitment shares from and exchange them with the user.
-              items:
-                $ref: '#/components/schemas/PlatformCommitmentShare'
-            txHashes:
-              type: array
-              items:
-                type: string
-                description: The hashes of all transactions from the TxRequest that have been signed and are pending broadcast.
-      required:
-        - txRequestId
-        - version
-        - latest
-        - walletId
-        - state
-        - date
-        - userId
-        - intent
-    PlatformTransactionRequestState:
-      type: string
-      enum:
-        - initialized
-        - pendingApproval
-        - pendingUserCommitment
-        - pendingUserRShare
-        - pendingUserGShare
-        - readyToSend
-        - pendingUserSignature
-        - pendingDelivery
-        - signed
-        - delivered
-        - canceled
-        - rejected
-        - failed
-    PlatformTransactionState:
-      type: string
-      enum:
-        - initialized
-        - pendingSignature
-        - eddsaPendingCommitment
-        - eddsaPendingRShare
-        - eddsaPendingGShare
-        - readyToCombineShares
-        - signed
-        - held
-        - delivered
-        - invalidSignature
-        - rejected
-        - ecdsaMPCv2Round1
-        - ecdsaMPCv2Round2
-        - ecdsaMPCv2Round3
-    PlatformUpdateWalletShareResponse:
-      type: object
-      properties:
-        state:
-          allOf:
-            - $ref: '#/components/schemas/PlatformWalletShareState'
-          description: New state of the wallet share after update
-        changed:
-          type: boolean
     PlatformWallet:
       type: object
       properties:
@@ -103471,15 +102440,6 @@ components:
         - disableTransactionNotifications
         - id
         - label
-    PlatformWalletShareState:
-      type: string
-      example: active
-      enum:
-        - pendingapproval
-        - active
-        - accepted
-        - canceled
-        - rejected
     PolStakingRequest:
       title: POL
       allOf:
@@ -105223,20 +104183,6 @@ components:
           $ref: '#/components/schemas/Amount'
         data:
           $ref: '#/components/schemas/optionalString'
-      required:
-        - address
-        - amount
-    RecipientEntry1:
-      type: object
-      properties:
-        address:
-          $ref: '#/components/schemas/TxAddress'
-        amount:
-          $ref: '#/components/schemas/Amount2'
-        data:
-          type: string
-        tokenData:
-          $ref: '#/components/schemas/TokenData1'
       required:
         - address
         - amount
@@ -108141,48 +107087,6 @@ components:
           enum:
             - 500
       description: Internal server error response
-    Session1:
-      type: object
-      properties:
-        created:
-          type: string
-          format: date-time
-        expires:
-          type: string
-          format: date-time
-        id:
-          $ref: '#/components/schemas/Id'
-        ip:
-          allOf:
-            - $ref: '#/components/schemas/Ip'
-          description: IP address of the client that requested this access token
-        ipRestrict:
-          type: array
-          items:
-            type: string
-            format: ipv4
-          description: IP addresses or CIDR block of clients that are allowed to use this token
-        origin:
-          type: string
-          example: test.bitgo.com
-          description: BitGo environment that issued this token
-        scope:
-          allOf:
-            - $ref: '#/components/schemas/Scope'
-          description: Session permissions
-        unlock:
-          allOf:
-            - $ref: '#/components/schemas/Unlock1'
-          description: The Unlock object, returned if this session is currently unlocked.
-        user:
-          $ref: '#/components/schemas/Id'
-      required:
-        - created
-        - expires
-        - id
-        - origin
-        - scope
-        - user
     SettlementClearingMethod:
       title: SettlementClearingMethod
       type: string
@@ -109267,16 +108171,6 @@ components:
         `closeAssociatedTokenAccount` intents) may normalize a missing `memo` to
         `""` before validation so stored objects match this shape. Other Sol flows
         should send `memo` or apply the same normalization if they share this path.
-    SolBuildOptions1:
-      title: SolBuildOptions
-      allOf:
-        - type: object
-          properties:
-            memo:
-              $ref: '#/components/schemas/optionalString'
-          required:
-            - memo
-        - $ref: '#/components/schemas/AccountBaseBuildOptions1'
     SolClaimIntent:
       title: SOL Claim Intent
       allOf:
@@ -109291,20 +108185,6 @@ components:
         - $ref: '#/components/schemas/SolBuildOptions'
         - $ref: '#/components/schemas/BaseIntentWithAmount'
       description: Withdraw the balance from a deactivated SOL stake account back to the wallet on Solana. The stake account must have been deactivated (unstaked) before claiming. Spending policy is not evaluated for this intent.
-    SolClaimIntent1:
-      title: SOL Claim Intent
-      allOf:
-        - type: object
-          properties:
-            stakingAddress:
-              type: string
-            amount:
-              $ref: '#/components/schemas/Amount1'
-          required:
-            - stakingAddress
-            - amount
-        - $ref: '#/components/schemas/WithdrawIntent1'
-        - $ref: '#/components/schemas/SolBuildOptions1'
     SolClaimRewardsRequestPOSTBody:
       title: Solana (SOL) Claim Rewards Request
       type: object
@@ -109331,25 +108211,6 @@ components:
         - $ref: '#/components/schemas/BaseIntent'
         - $ref: '#/components/schemas/SolBuildOptions'
       description: Close one or more zero-balance SPL Associated Token Accounts (ATAs) on Solana and recover their rent lamports to the wallet root address. All ATAs must have a zero token balance (consolidate tokens first), share the same on-chain owner, and be owned by this wallet. Maximum 27 distinct ATAs per transaction. Spending policy is not evaluated for this intent.
-    SolCloseAssociatedTokenAccountIntent1:
-      title: SOL Close Associated Token Account Intent
-      allOf:
-        - type: object
-          properties:
-            intentType:
-              type: string
-              enum:
-                - closeAssociatedTokenAccount
-            recipients:
-              type: array
-              minItems: 1
-              items:
-                $ref: '#/components/schemas/RecipientEntry1'
-          required:
-            - intentType
-            - recipients
-        - $ref: '#/components/schemas/BaseIntent1'
-        - $ref: '#/components/schemas/SolBuildOptions1'
     SolConsolidateIntent:
       title: SOL Consolidate Intent
       allOf:
@@ -109361,13 +108222,6 @@ components:
         - $ref: '#/components/schemas/EnableTokenIntent'
         - $ref: '#/components/schemas/SolBuildOptions'
       description: Initialize one or more Associated Token Accounts (ATAs) on Solana so the wallet can receive SPL tokens. All entries in enableTokens must target the same wallet address, unless they are confidential-transfer tokens whose mints carry the ConfidentialTransferMint extension. Those are enabled per address — one ConfigureAccount transaction per address — so entries may target different addresses. Spending policy is not evaluated for this intent.
-    SolCreateAssociatedTokenAccountIntent1:
-      title: SOL Create Associated Token Account Intent
-      allOf:
-        - type: object
-          properties: {}
-        - $ref: '#/components/schemas/EnableTokenIntent1'
-        - $ref: '#/components/schemas/SolBuildOptions1'
     SolCustomTxIntent:
       title: SOL Custom Transaction Intent
       allOf:
@@ -109558,20 +108412,6 @@ components:
         - $ref: '#/components/schemas/SolBuildOptions'
         - $ref: '#/components/schemas/BaseIntentWithAmount'
       description: Stake SOL to a validator on Solana by creating a new stake account. The platform generates an ephemeral keypair for the stake account and whitelists it on the wallet. Requires the enterprise to have staking permissions. Supports native, Marinade liquid, and Jito staking via the stakingType field.
-    SolStakeIntent1:
-      title: SOL Stake Intent
-      allOf:
-        - type: object
-          properties:
-            validatorAddress:
-              type: string
-            amount:
-              $ref: '#/components/schemas/Amount1'
-          required:
-            - validatorAddress
-            - amount
-        - $ref: '#/components/schemas/StakeIntent1'
-        - $ref: '#/components/schemas/SolBuildOptions1'
     SolStakingDelegation:
       title: SOL Staking Delegation
       allOf:
@@ -109741,37 +108581,6 @@ components:
         - $ref: '#/components/schemas/UnstakeIntent'
         - $ref: '#/components/schemas/SolBuildOptions'
       description: Begin deactivating a SOL stake account on Solana. For native staking, the stake account enters a cooldown period before funds can be claimed. For partial unstakes, provide both amount and remainingStakingAmount to split the stake account. Supports native, Marinade liquid, and Jito staking via the stakingType field. Requires the enterprise to have staking permissions.
-    SolUnstakeIntent1:
-      title: SOL Unstake Intent
-      allOf:
-        - type: object
-          properties:
-            stakingAddress:
-              type: string
-            amount:
-              type: object
-              properties:
-                symbol:
-                  type: string
-                value:
-                  type: string
-              required:
-                - symbol
-                - value
-            remainingStakingAmount:
-              type: object
-              properties:
-                symbol:
-                  type: string
-                value:
-                  type: string
-              required:
-                - symbol
-                - value
-          required:
-            - stakingAddress
-        - $ref: '#/components/schemas/UnstakeIntent1'
-        - $ref: '#/components/schemas/SolBuildOptions1'
     SolVersionMarker:
       title: SolVersionMarker
       type: object
@@ -110054,26 +108863,6 @@ components:
           $ref: '#/components/schemas/StakingSpendableAttributes'
         unstaking:
           $ref: '#/components/schemas/UnStakingSpendableAttributes'
-    SpendingLimits:
-      type: object
-      additionalProperties:
-        type: object
-        properties:
-          txCount:
-            type: integer
-          txValue:
-            type: integer
-          txValueLimit:
-            type: number
-      example:
-        btc:
-          txCount: 1
-          txValue: 0
-          txValueLimit: 100000000
-        eth:
-          txCount: 1
-          txValue: 0
-          txValueLimit: 50000000000
     StablecoinAgreement:
       title: StablecoinAgreement
       type: object
@@ -110237,29 +109026,6 @@ components:
           required:
             - intentType
         - $ref: '#/components/schemas/BaseStakeIntent'
-    StakeIntent1:
-      title: StakeIntent
-      allOf:
-        - type: object
-          properties:
-            intentType:
-              type: string
-              enum:
-                - stake
-          required:
-            - intentType
-        - $ref: '#/components/schemas/BaseStakeIntent1'
-    StakeIntent2:
-      allOf:
-        - $ref: '#/components/schemas/BaseStakeIntent2'
-        - type: object
-          properties:
-            intentType:
-              type: string
-              enum:
-                - stake
-          required:
-            - intentType
     StakePoolEpochData:
       type: object
       properties:
@@ -115663,33 +114429,6 @@ components:
         - $ref: '#/components/schemas/TokenRecipientEntryItem'
         - $ref: '#/components/schemas/SupportedTokenRecipientEntryItem'
         - $ref: '#/components/schemas/UnsupportedTokenRecipientEntryItem'
-    TokenData1:
-      type: object
-      properties:
-        tokenType:
-          type: string
-          description: The type of standard of the token.
-          example: ERC721
-        tokenQuantity:
-          type: string
-          description: The quantity of token to transfer (should be 1 for ERC721).
-          example: '101'
-        tokenContractAddress:
-          type: string
-          description: Address of the token contract which is necessary if the token is not supported on WP.
-          example: '0x3d8e90d5F403a0A18dfeeAd36E30EF95D5E1ad3a'
-        tokenName:
-          type: string
-          description: Name of the token as it is supported on WP.
-          example: tpolygon:name
-        tokenId:
-          type: string
-          description: Id of the token to be transferred which is required for NFTs.
-          example: '123'
-        decimalPlaces:
-          type: number
-          description: Number of decimal places the token uses (for fungible tokens unsupported in WP).
-          example: 18
     TokenLimits:
       title: TokenLimits
       type: object
@@ -116749,6 +115488,7 @@ components:
         - $ref: '#/components/schemas/XdcResignIntent'
         - $ref: '#/components/schemas/XdcWithdrawIntent'
         - $ref: '#/components/schemas/StacksRegisterForBondIntent'
+        - $ref: '#/components/schemas/ZecPaymentIntent'
       description: |-
         Intents usable ONLY with `TransactionRequestFull`, because the owning coin cannot run the
         Lite flow. Coin families: Atom/CosmosLike, Baby, Bera, Bsc, CoreDao, EthLike (incl. DeFi,
@@ -117065,34 +115805,6 @@ components:
       example: 123e4567-e89b-12d3-a456-426614174000
       minLength: 1
       format: uuid
-    TransactionRequestIntent:
-      anyOf:
-        - $ref: '#/components/schemas/AdaStakeIntent1'
-        - $ref: '#/components/schemas/ConsolidateTokenIntent1'
-        - $ref: '#/components/schemas/CosmosContractCallIntent1'
-        - $ref: '#/components/schemas/DOTClaimIntent'
-        - $ref: '#/components/schemas/DotPaymentIntent1'
-        - $ref: '#/components/schemas/DotStakingIntent1'
-        - $ref: '#/components/schemas/DotUnstakingIntent1'
-        - $ref: '#/components/schemas/EthAccelerationIntent1'
-        - $ref: '#/components/schemas/EthFillNonceIntent1'
-        - $ref: '#/components/schemas/EthPaymentIntent1'
-        - $ref: '#/components/schemas/ETHSignMessageIntent'
-        - $ref: '#/components/schemas/EthStakingIntent1'
-        - $ref: '#/components/schemas/NearStakeIntent1'
-        - $ref: '#/components/schemas/NearUnstakeIntent1'
-        - $ref: '#/components/schemas/NearWithdrawIntent1'
-        - $ref: '#/components/schemas/SolClaimIntent1'
-        - $ref: '#/components/schemas/SolCloseAssociatedTokenAccountIntent1'
-        - $ref: '#/components/schemas/SolCreateAssociatedTokenAccountIntent1'
-        - $ref: '#/components/schemas/SolStakeIntent1'
-        - $ref: '#/components/schemas/SolUnstakeIntent1'
-        - $ref: '#/components/schemas/TransferTokenIntent1'
-        - $ref: '#/components/schemas/TrxDelegateResourceIntent1'
-        - $ref: '#/components/schemas/TrxUndelegateResourceIntent1'
-        - $ref: '#/components/schemas/UnstakeIntent2'
-        - $ref: '#/components/schemas/WalletRecoveryIntent1'
-        - $ref: '#/components/schemas/WithdrawIntent2'
     TransactionRequestLite:
       title: TransactionRequestLite
       allOf:
@@ -117210,111 +115922,6 @@ components:
         If supplied, only transaction request state changes from the provided list
         will trigger notifications. If not provided, all transaction request state
         changes will trigger notifications.
-    TransactionRequestUnsignedTransaction:
-      type: object
-      properties:
-        serializedTxHex:
-          type: string
-          description: The unsigned transaction as a hex string.
-        signableHex:
-          type: string
-          description: The portion of a transaction used to generate a signature (may or may not be the same as serializedTxHex) as a hex string.
-        derivationPath:
-          type: string
-          description: A bip32 path.
-        feeInfo:
-          type: object
-          properties:
-            feeString:
-              type: string
-            fee:
-              type: number
-          required:
-            - fee
-            - feeString
-        coinSpecific:
-          description: Coin specific information.
-          type: object
-        parsedTx:
-          description: The parsed transaction information.
-          type: object
-          properties:
-            minerFee:
-              type: string
-            spendAmount:
-              type: string
-            spendAmounts:
-              type: array
-              items:
-                type: object
-                properties:
-                  coinName:
-                    type: string
-                  amountString:
-                    type: string
-            payGoFee:
-              type: string
-            outputs:
-              type: array
-              items:
-                type: object
-                properties:
-                  address:
-                    type: string
-                  isPayGo:
-                    type: boolean
-                  value:
-                    type: number
-                  wallet:
-                    type: string
-                  walletV1:
-                    type: string
-                  baseAddress:
-                    type: string
-                  enterprise:
-                    type: string
-                  valueString:
-                    type: string
-                  data:
-                    type: string
-                  change:
-                    type: boolean
-                  coinName:
-                    type: string
-                required:
-                  - address
-                  - valueString
-            inputs:
-              type: array
-              items:
-                type: object
-                properties:
-                  derivationIndex:
-                    type: number
-                  value:
-                    type: number
-                  address:
-                    type: string
-                  valueString:
-                    type: string
-                  chain:
-                    type: number
-                  index:
-                    type: number
-                required:
-                  - valueString
-                  - value
-            type:
-              type: string
-            memo:
-              type: string
-          required:
-            - minerFee
-            - outputs
-            - inputs
-      required:
-        - serializedTxHex
-        - signableHex
     TransactionResponse2:
       title: TransactionResponse
       type: object
@@ -117752,6 +116359,10 @@ components:
                   - staking_bera_block_reward
                   - staking
                   - defi_deposit
+                  - erc7984_wrap_approve
+                  - erc7984_wrap
+                  - erc7984_unwrap
+                  - erc7984_finalize_unwrap
                 description: Transfer subtype
               txRequestId:
                 type: string
@@ -118877,6 +117488,10 @@ components:
             - staking_bera_block_reward
             - staking
             - defi_deposit
+            - erc7984_wrap_approve
+            - erc7984_wrap
+            - erc7984_unwrap
+            - erc7984_finalize_unwrap
           description: Transfer subtype
         txRequestId:
           type: string
@@ -119625,20 +118240,6 @@ components:
             - intentType
         - $ref: '#/components/schemas/BaseIntent'
         - $ref: '#/components/schemas/BaseIntentWithTokenRecipients'
-    TransferTokenIntent1:
-      title: Transfer Token
-      allOf:
-        - $ref: '#/components/schemas/BaseIntent2'
-        - type: object
-          properties:
-            intentType:
-              type: string
-              enum:
-                - transferToken
-            recipients:
-              type: array
-              items:
-                $ref: '#/components/schemas/RecipientEntry1'
     TransferType2:
       title: TransferType
       type: string
@@ -120229,42 +118830,6 @@ components:
         (DelegateResourceContract). The owner must have sufficient staked
         resources; the receiver address must be an active Tron account; and the
         amount must be at least 1 TRX (1,000,000 sun). Valid on TRX and TTRX.
-    TrxDelegateResourceIntent1:
-      title: TRX Delegate Resource Intent
-      description: |
-        Delegates TRON ENERGY or BANDWIDTH from the wallet root address to a receiver address.
-        For TRX (`trx`, `ttrx`) MPC (TSS) wallets only — use with [Create transaction request](/reference/v2wallettxrequestcreate).
-        Minimum delegation amount is 1 TRX (1,000,000 sun).
-      allOf:
-        - type: object
-          properties:
-            intentType:
-              type: string
-              enum:
-                - delegateResource
-            stakingRequestId:
-              type: string
-            ownerAddress:
-              type: string
-              description: TRON address delegating resources (typically the wallet root address)
-            receiverAddress:
-              type: string
-              description: TRON address receiving the delegated ENERGY or BANDWIDTH
-            amount:
-              $ref: '#/components/schemas/Amount1'
-            resource:
-              type: string
-              enum:
-                - ENERGY
-                - BANDWIDTH
-          required:
-            - intentType
-            - stakingRequestId
-            - ownerAddress
-            - receiverAddress
-            - amount
-            - resource
-        - $ref: '#/components/schemas/BaseIntent1'
     TrxDelegationProperties:
       title: TRX Delegation Properties
       allOf:
@@ -120439,41 +119004,6 @@ components:
         receiver address (UnDelegateResourceContract). The undelegatable balance
         must be sufficient to cover the requested amount.
         Valid on TRX and TTRX.
-    TrxUndelegateResourceIntent1:
-      title: TRX Undelegate Resource Intent
-      description: |
-        Undelegates previously delegated TRON ENERGY or BANDWIDTH from the wallet root address.
-        For TRX (`trx`, `ttrx`) MPC (TSS) wallets only — use with [Create transaction request](/reference/v2wallettxrequestcreate).
-      allOf:
-        - type: object
-          properties:
-            intentType:
-              type: string
-              enum:
-                - undelegateResource
-            stakingRequestId:
-              type: string
-            ownerAddress:
-              type: string
-              description: TRON address that delegated the resources (typically the wallet root address)
-            receiverAddress:
-              type: string
-              description: TRON address from which resources are being undelegated
-            amount:
-              $ref: '#/components/schemas/Amount1'
-            resource:
-              type: string
-              enum:
-                - ENERGY
-                - BANDWIDTH
-          required:
-            - intentType
-            - stakingRequestId
-            - ownerAddress
-            - receiverAddress
-            - amount
-            - resource
-        - $ref: '#/components/schemas/BaseIntent1'
     TrxUnfreezeIntent:
       title: TRX Unfreeze Intent
       allOf:
@@ -120626,15 +119156,6 @@ components:
           $ref: '#/components/schemas/MultisigTypeVersion'
         defaultWalletVersion:
           type: number
-    TxAddress:
-      type: object
-      properties:
-        address:
-          type: string
-        options:
-          type: object
-      required:
-        - address
     TxChannel:
       title: TxChannel
       type: object
@@ -121094,6 +119615,10 @@ components:
                   - staking_bera_block_reward
                   - staking
                   - defi_deposit
+                  - erc7984_wrap_approve
+                  - erc7984_wrap
+                  - erc7984_unwrap
+                  - erc7984_finalize_unwrap
                 description: Transfer subtype
               txRequestId:
                 type: string
@@ -122352,7 +120877,7 @@ components:
         - $ref: '#/components/schemas/StakingTransactionProperties'
         - type: object
           additionalProperties: true
-    Unlock:
+    Unlock1:
       title: Unlock
       type: object
       properties:
@@ -122370,34 +120895,6 @@ components:
           type: number
         txValueLimit:
           type: number
-    Unlock1:
-      type: object
-      properties:
-        time:
-          type: string
-          format: date-time
-        expires:
-          type: string
-          format: date-time
-        txCount:
-          type: integer
-        txValue:
-          type: integer
-        txValueLimit:
-          type: number
-        spendingLimits:
-          $ref: '#/components/schemas/SpendingLimits'
-    UnlockRequest:
-      type: object
-      properties:
-        duration:
-          type: integer
-          minimum: 1
-          maximum: 3600
-          default: 600
-          description: Number of seconds that the session will stay unlocked
-        otp:
-          $ref: '#/components/schemas/Otp'
     UnmappedCounterpartyPartySettlementAmountsRecord:
       title: UnmappedCounterpartyPartySettlementAmountsRecord
       type: object
@@ -122549,30 +121046,6 @@ components:
           required:
             - intentType
         - $ref: '#/components/schemas/BaseStakeIntent'
-    UnstakeIntent1:
-      title: UnstakeIntent
-      allOf:
-        - type: object
-          properties:
-            intentType:
-              type: string
-              enum:
-                - unstake
-          required:
-            - intentType
-        - $ref: '#/components/schemas/BaseStakeIntent1'
-    UnstakeIntent2:
-      title: Generic Unstake
-      allOf:
-        - $ref: '#/components/schemas/BaseStakeIntent2'
-        - type: object
-          properties:
-            intentType:
-              type: string
-              enum:
-                - unstake
-          required:
-            - intentType
     UnstakingDisclaimer:
       type: object
       properties:
@@ -122797,38 +121270,6 @@ components:
         comment:
           type: string
           description: The new comment for the transfer.
-    UpdateEnterprise:
-      type: object
-      properties:
-        legalIdentifiers:
-          $ref: '#/components/schemas/PlatformLegalIdentifiers'
-        approvalsRequired:
-          type: integer
-          minimum: 1
-          description: How many Enterprise Admins are required for action to fire
-        distributedCustody:
-          $ref: '#/components/schemas/DistributedCustodyUpdateEnterprise'
-        usersViewAllWallets:
-          type: boolean
-          description: Allow users to view all wallets
-        preferredUi:
-          allOf:
-            - $ref: '#/components/schemas/EnterpriseAvailableUI'
-          description: The UI that this enterprise prefers to use
-        settings:
-          type: object
-          additionalProperties: false
-          minProperties: 1
-          description: Enterprise admin settings to change. Only the settings that are present are updated.
-          properties:
-            withdrawalAttestationRequired:
-              type: boolean
-              description: |
-                Require withdrawals to be confirmed with the initiator's passkey. Only an enterprise admin can
-                change it. On an enterprise with more than one admin the change needs approval from other admins:
-                the response is 202 with the pending approval, and the setting changes once it is approved.
-                In that case it must be the only change in the request: combining it with any other field
-                returns 400 and nothing is changed.
     UpdateEnterpriseChallenge:
       title: UpdateEnterpriseChallenge
       type: object
@@ -122867,6 +121308,17 @@ components:
         - h1
         - h2
         - verifiers
+    UpdateEnterpriseDetailsAccepted:
+      title: UpdateEnterpriseDetailsAccepted
+      allOf:
+        - type: object
+          properties:
+            pendingApproval:
+              allOf:
+                - $ref: '#/components/schemas/PendingApproval'
+              description: Set when a settings change needs approval from other enterprise admins
+        - $ref: '#/components/schemas/V1EnterprisePendingApproval'
+      description: The legacy pending approval fields, plus `pendingApproval` when a settings change needs approval from other enterprise admins.
     UpdateFileStatusBadRequestError:
       type: object
       properties:
@@ -123196,7 +121648,7 @@ components:
       properties:
         state:
           allOf:
-            - $ref: '#/components/schemas/WalletShareState'
+            - $ref: '#/components/schemas/WalletShareState1'
           description: New state of the wallet share after update
         changed:
           type: boolean
@@ -123395,8 +121847,9 @@ components:
             apps:
               description: The apps the user has access to
             country:
+              nullable: true
               type: string
-              description: The country of the user
+              description: The country of the user, or null for a historical user
               example: USA
             ecdhKeychain:
               nullable: true
@@ -123609,16 +122062,6 @@ components:
           type: boolean
         isMandatory:
           type: boolean
-    UserKycState:
-      type: string
-      enum:
-        - approved
-        - flagged
-        - flagged_retry_allowed
-        - inreview
-        - pending
-        - rejected
-        - unverified
     UserKycState1:
       title: UserKycState
       type: string
@@ -123738,13 +122181,6 @@ components:
         - name
         - enterprises
         - email
-    UserSharingKey:
-      type: object
-      required:
-        - email
-      properties:
-        email:
-          $ref: '#/components/schemas/Email'
     UserSubscriptionsResponse:
       required:
         - notificationSubscriptions
@@ -125488,6 +123924,93 @@ components:
           $ref: '#/components/schemas/V1DisputesWithClosureOutput'
       required:
         - disputes
+    V1EnterprisePendingApproval:
+      title: V1EnterprisePendingApproval
+      type: object
+      description: A legacy (v1) pending approval raised by an enterprise change, such as adding or removing an enterprise user.
+      properties:
+        id:
+          type: string
+          description: The ID of the pending approval
+        bitcoinAddress:
+          type: string
+          description: The bitcoin address associated with the pending approval
+        enterprise:
+          type: string
+          description: The ID of the associated enterprise
+        walletId:
+          type: string
+          description: The base address of the associated wallet
+        creator:
+          type: string
+          description: The ID of the user that created the pending approval
+        createDate:
+          type: string
+          description: The date the pending approval was created
+        info:
+          type: object
+          description: Details of the request awaiting approval
+          properties:
+            type:
+              type: string
+              description: The type of request awaiting approval, for example `updateEnterpriseRequest` or `updateApprovalsRequiredRequest`
+            delayDate:
+              type: string
+              description: The date after which the approved action can take effect, only set for approvals created by delay policies
+            updateEnterpriseRequest:
+              type: object
+              description: The enterprise user change awaiting approval
+              properties:
+                action:
+                  type: string
+                  enum:
+                    - add
+                    - remove
+                  description: Whether the user is being added to or removed from the enterprise
+                permissions:
+                  allOf:
+                    - $ref: '#/components/schemas/EnterpriseUserPermission'
+                  description: The enterprise permission the user is being given or losing
+                userId:
+                  type: string
+                  description: The ID of the user to be added to or removed from the enterprise
+                email:
+                  type: string
+                  description: The email address of the newly added user
+            updateApprovalsRequiredRequest:
+              type: object
+              description: The approvals-required change awaiting approval
+              properties:
+                requestedApprovalsRequired:
+                  type: number
+                  description: The number of approvals required that the enterprise should be changed to
+        state:
+          type: string
+          enum:
+            - pending
+            - approved
+            - rejected
+          description: The state of the pending approval
+        walletUserIds:
+          type: array
+          items:
+            type: string
+            description: The IDs of all users on the wallet who need to see this pending approval
+        approvalsRequired:
+          type: number
+          description: How many approvals are required
+        resolvers:
+          type: array
+          items:
+            type: object
+            properties:
+              user:
+                type: string
+                description: The ID of the resolving user
+              date:
+                type: string
+                description: The date the user resolved the pending approval
+            description: The users who have resolved this pending approval
     V1EnterpriseSupportedCurrenciesResponse:
       title: V1EnterpriseSupportedCurrenciesResponse
       type: object
@@ -125508,113 +124031,6 @@ components:
       required:
         - supportedCurrencies
         - domain
-    V1EnterpriseUpdateAccepted:
-      description: |
-        Legacy enterprise pending approval fields, or `pendingApproval` when a settings change needs approval
-        from other enterprise admins.
-      type: object
-      properties:
-        id:
-          $ref: '#/components/schemas/Id'
-        enterprise:
-          allOf:
-            - $ref: '#/components/schemas/Id'
-          description: The Id of the associated enterprise
-        walletId:
-          type: string
-          example: 1G47mSr3oANXMafVrR8UC4pzV7FEAzo3r9
-          description: The base address of the associated wallet
-        creator:
-          allOf:
-            - $ref: '#/components/schemas/Id'
-          description: The Id of the User that created the Pending Approval
-        createDate:
-          type: string
-          format: date-time
-        info:
-          type: object
-          properties:
-            type:
-              type: string
-              enum:
-                - bitcoinAddressWhitelistRequest
-                - userChangeRequest
-                - policyRuleRequest
-                - dailyLimitPolicyRequest
-                - transactionRequest
-                - tagUpdateRequest
-                - updateEnterpriseRequest
-                - updateApprovalsRequiredRequest
-            updateEnterpriseRequest:
-              type: object
-              properties:
-                action:
-                  type: string
-                  enum:
-                    - add
-                    - remove
-                permissions:
-                  type: array
-                  items:
-                    $ref: '#/components/schemas/EnterprisePermission'
-                userId:
-                  allOf:
-                    - $ref: '#/components/schemas/Id'
-                  description: The Id of the User to be added to or removed from the Enterprise
-                email:
-                  allOf:
-                    - $ref: '#/components/schemas/PlatformEmail'
-                  description: E-Mail address of newly added users
-            updateApprovalsRequiredRequest:
-              type: object
-              properties:
-                requestedApprovalsRequired:
-                  type: number
-                  minimum: 1
-                  description: the number of approvalsRequired that should be changed to
-        state:
-          type: string
-          enum:
-            - pending
-            - approved
-            - rejected
-        walletUserIds:
-          type: array
-          items:
-            $ref: '#/components/schemas/Id'
-          description: an array of all the Users on the Wallet who need to see this Pending Approval
-        approvalsRequired:
-          type: number
-          minimum: 1
-        resolvers:
-          type: array
-          items:
-            type: object
-            properties:
-              user:
-                type: string
-              date:
-                type: string
-              resolutionType:
-                type: string
-                enum:
-                  - pending
-                  - approved
-                  - rejected
-              signatures:
-                type: array
-                items:
-                  type: string
-              videoApprover:
-                type: string
-              videoLink:
-                type: string
-              videoException:
-                type: string
-        pendingApproval:
-          allOf:
-            - $ref: '#/components/schemas/PlatformPendingApproval'
-          description: Set when a settings change needs approval from other enterprise admins
     V1ErrorPayload:
       title: V1ErrorPayload
       type: object
@@ -127383,7 +125799,7 @@ components:
                   type: object
                   properties:
                     accountType:
-                      $ref: '#/components/schemas/AccountType4'
+                      $ref: '#/components/schemas/AccountType'
                     accessLevels:
                       type: array
                       items:
@@ -130413,14 +128829,6 @@ components:
         - approved
         - rejected
         - archived
-    VideoIdWaived:
-      example: true
-      description: Whether the customer has waived the need for Video ID on low risk withdrawals.
-      type: boolean
-    ViewAllWallets:
-      example: true
-      description: All users on the enterprise can view all enterprise wallets, even if they are not viewers on the wallet itself
-      type: boolean
     Vote:
       type: object
       properties:
@@ -132540,27 +130948,6 @@ components:
     WalletLabel:
       type: string
       example: My Wallet
-    WalletLimit:
-      type: object
-      properties:
-        coin:
-          $ref: '#/components/schemas/Coin'
-        limit:
-          type: integer
-        count:
-          type: integer
-          minimum: 0
-        isCustodial:
-          type: boolean
-          enum:
-            - true
-      required:
-        - coin
-        - count
-    WalletLimitsResponse:
-      type: array
-      items:
-        $ref: '#/components/schemas/WalletLimit'
     WalletListResponse:
       title: WalletListResponse
       type: object
@@ -133123,22 +131510,6 @@ components:
           required:
             - intentType
         - $ref: '#/components/schemas/BaseIntent'
-    WalletRecoveryIntent1:
-      title: Wallet Recovery
-      type: object
-      properties:
-        intentType:
-          type: string
-        sequenceId:
-          type: string
-          description: |
-            A `sequenceId` is a unique and arbitrary wallet identifier applied to transfers and transactions at creation. It is optional but highly recommended. With a `sequenceId` you can easily reference transfers and transactions&mdash;for example, to safely retry sending. Because BitGo only confirms one send request per `sequenceId` (and fails all subsequent attempts), you can retry sending without the risk of double spending. The `sequenceId` is only visible to users on the wallet and is not shared publicly. It is the responsibility of the caller to keep track of this ID.
-          example: abc123
-        comment:
-          type: string
-          description: The `comment` is only visible to users on the wallet and is not shared publicly.
-      required:
-        - intentType
     WalletShare:
       type: object
       properties:
@@ -133176,82 +131547,7 @@ components:
           type: string
           description: User readable message to display to the share recipient
         state:
-          $ref: '#/components/schemas/PlatformWalletShareState'
-        enterprise:
-          $ref: '#/components/schemas/Id'
-        pendingApprovalId:
-          allOf:
-            - $ref: '#/components/schemas/Id'
-          description: Only set if this wallet share is currently pending approval
-        keychain:
-          description: Only set if this wallet share has an associated keychain
-          type: object
-          properties:
-            pub:
-              description: Sharing user's root public key
-              type: string
-            encryptedPrv:
-              description: Sharing user's private key encrypted under their wallet passphrase
-              type: string
-            fromPubKey:
-              description: Sharing user's derived public key which will be used to calculate the wallet sharing secret.
-              type: string
-            toPubKey:
-              description: Shared-to user's derived public key which will be used to calculate the wallet sharing secret.
-              type: string
-            path:
-              description: BIP32 HD path of the derived public keys (fromPubKey and toPubKey)
-              example: m/1234/1/1
-              type: string
-      required:
-        - id
-        - coin
-        - wallet
-        - walletLabel
-        - fromUser
-        - toUser
-        - permissions
-        - message
-        - state
-        - enterprise
-    WalletShare1:
-      type: object
-      properties:
-        id:
-          $ref: '#/components/schemas/Id'
-        coin:
-          $ref: '#/components/schemas/Coin'
-        wallet:
-          $ref: '#/components/schemas/Id'
-        walletLabel:
-          $ref: '#/components/schemas/WalletLabel'
-        fromUser:
-          $ref: '#/components/schemas/Id'
-        toUser:
-          $ref: '#/components/schemas/Coin'
-        permission:
-          type: string
-          description: |
-            Comma-separated list of privileges for a wallet. Includes:
-
-              - `admin` - Can manage wallet policies and users and approve or reject pending approvals.
-              - `freeze` - Can freeze a wallet, disabling all withdrawals.
-              - `spend` - Can initiate withdrawals and generate new receive addresses.
-              - `trade` - Can initiate trades from a Go Account (`trading` wallet type).
-              - `view` - Can view balances and transactions.
-
-            Permissions don't overlap. Required parameter if 'reshare' is false.
-          enum:
-            - admin
-            - spend
-            - trade
-            - view
-          example: spend,view
-        message:
-          type: string
-          description: User readable message to display to the share recipient
-        state:
-          $ref: '#/components/schemas/WalletShareState1'
+          $ref: '#/components/schemas/WalletShareState'
         enterprise:
           $ref: '#/components/schemas/Id'
         pendingApprovalId:
@@ -133324,7 +131620,7 @@ components:
             description: The permissions that the share grants, for example `spend` and `view`.
         state:
           allOf:
-            - $ref: '#/components/schemas/WalletShareState'
+            - $ref: '#/components/schemas/WalletShareState1'
           description: The state of the share.
         enterprise:
           type: string
@@ -133382,7 +131678,268 @@ components:
           type: string
           description: BIP32 HD path of the derived public keys.
           example: m/1234/1/1
+    WalletShareListing:
+      title: WalletShareListing
+      type: object
+      description: |-
+        The wallet shares of the caller, split by direction. Incoming shares were shared with the caller and are active.
+        Outgoing shares were shared by the caller and are active or waiting for approval.
+      properties:
+        incoming:
+          type: array
+          items:
+            type: object
+            description: The active shares that other users shared with the caller.
+            properties:
+              id:
+                type: string
+                example: 59cd72485007a239fb00282ed480da1f
+                pattern: ^[0-9a-f]{32}$
+              coin:
+                type: string
+                description: A cryptocurrency or token ticker symbol.
+                example: eth
+              wallet:
+                type: string
+                description: The ID of the shared wallet.
+                example: 59cd72485007a239fb00282ed480da1f
+              walletLabel:
+                type: string
+                description: Name of the wallet. Can be absent for shares created before the name was stored.
+              fromUser:
+                type: string
+                description: The ID of the user who shared the wallet.
+                example: 59cd72485007a239fb00282ed480da1f
+              toUser:
+                type: string
+                description: The ID of the user the wallet is shared with.
+                example: 59cd72485007a239fb00282ed480da1f
+              permissions:
+                type: array
+                items:
+                  type: string
+                  description: The permissions that the share grants, for example `spend` and `view`.
+              state:
+                allOf:
+                  - $ref: '#/components/schemas/WalletShareState1'
+                description: The state of the share.
+              enterprise:
+                type: string
+                description: The ID of the enterprise the wallet belongs to.
+                example: 59cd72485007a239fb00282ed480da1f
+              message:
+                type: string
+                description: User readable message for the recipient of the share.
+              pendingApprovalId:
+                type: string
+                description: Only set if the share is waiting for approval.
+                example: 59cd72485007a239fb00282ed480da1f
+              keychainOverrideRequired:
+                type: boolean
+                description: Deprecated. Always false.
+              userMultiKeyRotationRequired:
+                type: boolean
+                description: Whether the recipient has to supply their own public key when accepting the share.
+              isUMSInitiated:
+                type: boolean
+                description: Whether the share was created by user management.
+              keychain:
+                allOf:
+                  - $ref: '#/components/schemas/WalletShareRecordKeychain'
+                description: Only set if the share includes a key.
+              updatedAt:
+                type: string
+                example: '2021-01-01T00:00:00.000Z'
+                format: date-time
+            required:
+              - id
+              - coin
+              - wallet
+              - fromUser
+              - toUser
+              - permissions
+        outgoing:
+          type: array
+          items:
+            type: object
+            description: The active or pending shares that the caller shared with other users.
+            properties:
+              id:
+                type: string
+                example: 59cd72485007a239fb00282ed480da1f
+                pattern: ^[0-9a-f]{32}$
+              coin:
+                type: string
+                description: A cryptocurrency or token ticker symbol.
+                example: eth
+              wallet:
+                type: string
+                description: The ID of the shared wallet.
+                example: 59cd72485007a239fb00282ed480da1f
+              walletLabel:
+                type: string
+                description: Name of the wallet. Can be absent for shares created before the name was stored.
+              fromUser:
+                type: string
+                description: The ID of the user who shared the wallet.
+                example: 59cd72485007a239fb00282ed480da1f
+              toUser:
+                type: string
+                description: The ID of the user the wallet is shared with.
+                example: 59cd72485007a239fb00282ed480da1f
+              permissions:
+                type: array
+                items:
+                  type: string
+                  description: The permissions that the share grants, for example `spend` and `view`.
+              state:
+                allOf:
+                  - $ref: '#/components/schemas/WalletShareState1'
+                description: The state of the share.
+              enterprise:
+                type: string
+                description: The ID of the enterprise the wallet belongs to.
+                example: 59cd72485007a239fb00282ed480da1f
+              message:
+                type: string
+                description: User readable message for the recipient of the share.
+              pendingApprovalId:
+                type: string
+                description: Only set if the share is waiting for approval.
+                example: 59cd72485007a239fb00282ed480da1f
+              keychainOverrideRequired:
+                type: boolean
+                description: Deprecated. Always false.
+              userMultiKeyRotationRequired:
+                type: boolean
+                description: Whether the recipient has to supply their own public key when accepting the share.
+              isUMSInitiated:
+                type: boolean
+                description: Whether the share was created by user management.
+              keychain:
+                allOf:
+                  - $ref: '#/components/schemas/WalletShareRecordKeychain'
+                description: Only set if the share includes a key.
+              updatedAt:
+                type: string
+                example: '2021-01-01T00:00:00.000Z'
+                format: date-time
+            required:
+              - id
+              - coin
+              - wallet
+              - fromUser
+              - toUser
+              - permissions
+      required:
+        - incoming
+        - outgoing
+    WalletShareRecord:
+      title: WalletShareRecord
+      type: object
+      description: |-
+        A share of a wallet between two BitGo users.
+
+        This has the same fields as `WalletShare`, but it is declared separately: the generated component `WalletShare` collides with the `WalletShare` component of the handwritten spec, which has a different schema, and component names must be unique across the service specs.
+      properties:
+        id:
+          type: string
+          example: 59cd72485007a239fb00282ed480da1f
+          pattern: ^[0-9a-f]{32}$
+        coin:
+          type: string
+          description: A cryptocurrency or token ticker symbol.
+          example: eth
+        wallet:
+          type: string
+          description: The ID of the shared wallet.
+          example: 59cd72485007a239fb00282ed480da1f
+        walletLabel:
+          type: string
+          description: Name of the wallet. Can be absent for shares created before the name was stored.
+        fromUser:
+          type: string
+          description: The ID of the user who shared the wallet.
+          example: 59cd72485007a239fb00282ed480da1f
+        toUser:
+          type: string
+          description: The ID of the user the wallet is shared with.
+          example: 59cd72485007a239fb00282ed480da1f
+        permissions:
+          type: array
+          items:
+            type: string
+            description: The permissions that the share grants, for example `spend` and `view`.
+        state:
+          allOf:
+            - $ref: '#/components/schemas/WalletShareState1'
+          description: The state of the share.
+        enterprise:
+          type: string
+          description: The ID of the enterprise the wallet belongs to.
+          example: 59cd72485007a239fb00282ed480da1f
+        message:
+          type: string
+          description: User readable message for the recipient of the share.
+        pendingApprovalId:
+          type: string
+          description: Only set if the share is waiting for approval.
+          example: 59cd72485007a239fb00282ed480da1f
+        keychainOverrideRequired:
+          type: boolean
+          description: Deprecated. Always false.
+        userMultiKeyRotationRequired:
+          type: boolean
+          description: Whether the recipient has to supply their own public key when accepting the share.
+        isUMSInitiated:
+          type: boolean
+          description: Whether the share was created by user management.
+        keychain:
+          allOf:
+            - $ref: '#/components/schemas/WalletShareRecordKeychain'
+          description: Only set if the share includes a key.
+        updatedAt:
+          type: string
+          example: '2021-01-01T00:00:00.000Z'
+          format: date-time
+      required:
+        - id
+        - coin
+        - wallet
+        - fromUser
+        - toUser
+        - permissions
+    WalletShareRecordKeychain:
+      title: WalletShareRecordKeychain
+      type: object
+      description: The key a wallet share carries for the recipient. Only present when the share includes a key.
+      properties:
+        pub:
+          type: string
+          description: Sharing user's root public key, or the common keychain of an MPC wallet.
+        encryptedPrv:
+          type: string
+          description: Sharing user's private key, encrypted under their wallet passphrase.
+        fromPubKey:
+          type: string
+          description: Sharing user's derived public key, used to calculate the wallet sharing secret.
+        toPubKey:
+          type: string
+          description: Shared-to user's derived public key, used to calculate the wallet sharing secret.
+        path:
+          type: string
+          description: BIP32 HD path of the derived public keys.
+          example: m/1234/1/1
     WalletShareState:
+      type: string
+      example: active
+      enum:
+        - pendingapproval
+        - active
+        - accepted
+        - canceled
+        - rejected
+    WalletShareState1:
       title: WalletShareState
       type: string
       enum:
@@ -133393,15 +131950,6 @@ components:
         - rejected
       description: The state of wallet share object
       example: active
-    WalletShareState1:
-      type: string
-      example: active
-      enum:
-        - pendingapproval
-        - active
-        - accepted
-        - canceled
-        - rejected
     WalletSharesCountSchema:
       title: WalletSharesCountSchema
       type: object
@@ -134496,6 +133044,7 @@ components:
         - pendingDecryption
         - whitelistApproved
         - whitelistRejected
+        - depositResolved
         - allocationRequest
         - allocationAccepted
         - allocationSettlementFailed
@@ -135034,40 +133583,6 @@ components:
           required:
             - intentType
         - $ref: '#/components/schemas/BaseStakeIntent'
-    WithdrawIntent1:
-      title: WithdrawIntent
-      allOf:
-        - type: object
-          properties:
-            intentType:
-              type: string
-              enum:
-                - claim
-            amount:
-              type: object
-              properties:
-                symbol:
-                  type: string
-                value:
-                  type: string
-              required:
-                - symbol
-                - value
-          required:
-            - intentType
-        - $ref: '#/components/schemas/BaseStakeIntent1'
-    WithdrawIntent2:
-      title: Generic claim unstake
-      allOf:
-        - $ref: '#/components/schemas/BaseStakeIntent2'
-        - type: object
-          properties:
-            intentType:
-              type: string
-              enum:
-                - claim
-          required:
-            - intentType
     Withdrawal:
       type: object
       properties:
@@ -135459,6 +133974,23 @@ components:
             index:
               type: integer
               description: Withdrawal index from the resign transaction's Resigned event.
+    ZecPaymentIntent:
+      title: ZEC Payment Intent
+      allOf:
+        - type: object
+          properties:
+            unifiedRecipientPreference:
+              type: string
+              enum:
+                - shielded
+                - transparent
+              description: |-
+                How a Zcash unified address recipient should be resolved.
+                `shielded` uses the shielded (Orchard) receiver, `transparent` uses the transparent
+                receiver. Optional: when omitted it is inferred from the recipient address
+                (Orchard-only unified address resolves shielded; transparent-only unified address or
+                t-address resolves transparent).
+        - $ref: '#/components/schemas/PaymentIntent'
     ZetaStakingRequest:
       title: ZETA
       allOf:
@@ -135628,6 +134160,30 @@ components:
         - tokenized-asset
         - tokenized-bitcoin
         - tokenized-money-market-fund
+    webauthnInfo:
+      title: webauthnInfo
+      type: object
+      properties:
+        prfSalt:
+          type: string
+        otpDeviceId:
+          type: string
+        encryptedPrv:
+          type: string
+      required:
+        - prfSalt
+        - otpDeviceId
+        - encryptedPrv
+    webauthnInfoCreateUserKey:
+      title: webauthnInfoCreateUserKey
+      allOf:
+        - type: object
+          properties:
+            enterpriseId:
+              type: string
+          required:
+            - enterpriseId
+        - $ref: '#/components/schemas/webauthnInfo'
   securitySchemes:
     bearerAuth:
       type: http
