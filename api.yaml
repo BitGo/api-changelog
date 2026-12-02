@@ -38396,6 +38396,44 @@ paths:
         accounts for the current fee level by deducting the estimated fees.
         The amount will only be calculated based on the unspents that fit the
         parameters passed.
+
+        For shielded ZEC/TZEC wallets (coinSpecific `<coin>`.isShielded = true),
+        the result is computed from Orchard shielded notes instead of
+        transparent unspents: the sum of the largest notes a single shielded
+        build can spend (at most 32 spends, the RedPallas/KMS proof limit —
+        the shielded analog of the 200-unspent cap), minus the ZIP-317
+        action-based conventional fee for that spend shape. Transparent
+        UTXOs are not counted for shielded wallets: their funds live in
+        shielded notes a transparent build cannot spend. Notes already
+        committed to this wallet’s pending transaction requests are excluded.
+        Because ZIP-317 fees are action-based, feeRate, maxFeeRate, numBlocks,
+        and enforceMinConfirmsForChange have no effect on the shielded result
+        and are accepted but ignored; unspentIds, minConfirms, minValue,
+        maxValue, minHeight, and limit cannot apply to shielded notes and are
+        rejected with a 400.
+
+        Because the ZIP-317 conventional fee is computed for the recipient
+        transaction's output shape, shielded wallets can pass
+        `recipientAddress` for an exact estimate: the result is what a single
+        shielded build paying that recipient could send. When it is omitted
+        or empty, the result is the recipient-less balance estimate — priced
+        for the cheapest output shape any build can take, so it equals the
+        single-shielded-recipient case and is an upper bound over shapes
+        (transparent or multiple-recipient sends pay a weakly higher fee and
+        may fall short of it). For transparent UTXO wallets the fee is sized
+        from the recipient's output script; when the parameter is omitted the
+        largest output shape is assumed.
+
+        When `recipientAddress` is a Unified Address with both a shielded
+        (Orchard) and a transparent receiver, shielded wallets must also pass
+        `unifiedRecipientPreference` (`shielded` or `transparent`) to select
+        the receiver the estimate prices — the same parameter the send side
+        accepts; without it the request is rejected with a 400.
+
+        The shielded estimate is point-in-time: it excludes in-flight notes
+        from persisted pending transaction requests, not from the withdrawal
+        lock a concurrent build takes, so a racing build can transiently
+        inflate the number. The build's own note selection is authoritative.
       operationId: v2.wallet.maximumspendable
       parameters:
         - $ref: '#/components/parameters/pathCoin'
@@ -38410,6 +38448,8 @@ paths:
         - $ref: '#/components/parameters/minValue'
         - $ref: '#/components/parameters/numBlocks'
         - $ref: '#/components/parameters/unspentIds'
+        - $ref: '#/components/parameters/recipientAddress'
+        - $ref: '#/components/parameters/unifiedRecipientPreference'
       responses:
         '200':
           description: OK
@@ -38427,6 +38467,18 @@ paths:
                   - $ref: '#/components/schemas/InvalidWalletId1'
         '404':
           description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError3'
+        '500':
+          description: 'Internal Server Error (shielded estimate: undecodable indexer response or contract drift)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError3'
+        '503':
+          description: 'Service Unavailable (shielded estimate: indexer transport failure or retryable state)'
           content:
             application/json:
               schema:
@@ -72366,6 +72418,20 @@ components:
       schema:
         type: string
         format: date-time
+    recipientAddress:
+      name: recipientAddress
+      in: query
+      description: |
+        Recipient address for the spend calculation, optional. For shielded
+        ZEC/TZEC wallets the ZIP-317 action-based conventional fee is computed
+        for this recipient's output shape: passing it yields the exact amount
+        a single shielded build paying that recipient could send; omitting it
+        yields the recipient-less balance estimate, priced for the cheapest
+        output shape any build can take. For transparent UTXO wallets the fee
+        is sized from the recipient's output script; when omitted the largest
+        output shape is assumed.
+      schema:
+        type: string
     reverse:
       name: reverse
       in: query
@@ -72444,6 +72510,21 @@ components:
         enum:
           - send
           - receive
+    unifiedRecipientPreference:
+      name: unifiedRecipientPreference
+      in: query
+      description: |-
+        [ZEC/TZEC shielded wallets only] Selects the receiver when
+        `recipientAddress` is a Unified Address with both a shielded
+        (Orchard) and a transparent receiver: `shielded` or `transparent`,
+        the same values the send side accepts. Required for such addresses
+        (400 without it); ignored when `recipientAddress` is omitted, and has
+        no effect for transparent UTXO wallets.
+      schema:
+        type: string
+        enum:
+          - shielded
+          - transparent
     unspentIds:
       name: unspentIds
       in: query
@@ -76336,6 +76417,7 @@ components:
         - goAccount.activationSkipped
         - goAccount.create
         - goAccount.rebalanceRequest
+        - goAccount.releaseOrphanRebalanceHold
         - goAccount.requestPasswordReset
         - goAccount.settle
         - goAccount.settlementRequest
@@ -91382,6 +91464,14 @@ components:
                 description: Maximum amount allowed per burn order, in full units. Omitted when no maximum is enforced.
                 example: '10'
                 pattern: ^[0-9]+(\.[0-9]+)?$
+              mintSettlementTimeMs:
+                type: number
+                description: Expected mint settlement time, in milliseconds. Omitted when not configured.
+                example: 86400000
+              burnSettlementTimeMs:
+                type: number
+                description: Expected burn settlement time, in milliseconds. Omitted when not configured.
+                example: 172800000
               mintFeeBps:
                 type: string
                 description: Mint fee in basis points (1 bps = 0.01%)
@@ -91462,6 +91552,14 @@ components:
                 description: Maximum amount allowed per burn order, in full units. Omitted when no maximum is enforced.
                 example: '10'
                 pattern: ^[0-9]+(\.[0-9]+)?$
+              mintSettlementTimeMs:
+                type: number
+                description: Expected mint settlement time, in milliseconds. Omitted when not configured.
+                example: 86400000
+              burnSettlementTimeMs:
+                type: number
+                description: Expected burn settlement time, in milliseconds. Omitted when not configured.
+                example: 172800000
               mintFeeBps:
                 type: string
                 description: Mint fee in basis points (1 bps = 0.01%)
@@ -91893,6 +91991,31 @@ components:
                 allOf:
                   - $ref: '#/components/schemas/OffChainWalletBalance'
                 description: Lightning Balances
+              confidentialPendingBalanceString:
+                type: string
+                description: |-
+                  Pending balance held in confidential transfers, in base units. Guaranteed to not lose precision.
+                  Solana confidential-transfer decomposition field; absent for non-confidential-transfer balances,
+                  where an omitted value reads as `0`.
+                  Only present for wallets with confidential transfer balances.
+              confidentialAvailableBalanceString:
+                type: string
+                description: |-
+                  Available balance held in confidential transfers, in base units. Guaranteed to not lose precision.
+                  Solana confidential-transfer decomposition field; absent for non-confidential-transfer balances,
+                  where an omitted value reads as `0`.
+                  Only present for wallets with confidential transfer balances.
+              publicBalanceString:
+                type: string
+                description: |-
+                  Public (non-confidential) share of the total, in base units: `balanceString` minus
+                  `confidentialAvailableBalanceString` minus `confidentialPendingBalanceString`. Derived by BitGo;
+                  guaranteed to not lose precision.
+                  Solana confidential-transfer decomposition field; absent for non-confidential-transfer balances,
+                  where an omitted value reads as `0`. It is also absent when the public share is indeterminable from
+                  the total (e.g. a partial decomposition in an aggregate); consumers MUST treat that absence as
+                  unknown, not zero.
+                  Only present for wallets with confidential transfer balances.
             required:
               - coin
               - balanceString
@@ -134102,6 +134225,31 @@ components:
           description: |-
             Total USD value (in cents) of active ACH-deposit related withdraw holds on this wallet.
             Only present for OFC wallets when `allTokens=true` is passed.
+        confidentialPendingBalanceString:
+          type: string
+          description: |-
+            Pending balance held in confidential transfers, in base units. Guaranteed to not lose precision.
+            Solana confidential-transfer decomposition field; absent for non-confidential-transfer balances,
+            where an omitted value reads as `0`.
+            Only present when confidential transfer balances are included.
+        confidentialAvailableBalanceString:
+          type: string
+          description: |-
+            Available balance held in confidential transfers, in base units. Guaranteed to not lose precision.
+            Solana confidential-transfer decomposition field; absent for non-confidential-transfer balances,
+            where an omitted value reads as `0`.
+            Only present when confidential transfer balances are included.
+        publicBalanceString:
+          type: string
+          description: |-
+            Public (non-confidential) share of the total, in base units: `balanceString` minus
+            `confidentialAvailableBalanceString` minus `confidentialPendingBalanceString`. Derived by BitGo;
+            guaranteed to not lose precision.
+            Solana confidential-transfer decomposition field; absent for non-confidential-transfer balances,
+            where an omitted value reads as `0`. It is also absent when the public share is indeterminable from
+            the total (e.g. a partial decomposition in an aggregate); consumers MUST treat that absence as
+            unknown, not zero.
+            Only present when confidential transfer balances are included.
       required:
         - balanceString
         - confirmedBalanceString
