@@ -13968,7 +13968,7 @@ paths:
             minLength: 32
             maxLength: 32
             pattern: ^[0-9a-zA-Z]{32}$
-          description: The enterprise ID to get a token for
+          description: The ID of the enterprise
       requestBody:
         description: Body
         content:
@@ -14046,7 +14046,7 @@ paths:
             minLength: 32
             maxLength: 32
             pattern: ^[0-9a-zA-Z]{32}$
-          description: The enterprise ID to get a token for
+          description: The ID of the enterprise
       requestBody:
         description: Body
         content:
@@ -14124,7 +14124,7 @@ paths:
             minLength: 32
             maxLength: 32
             pattern: ^[0-9a-zA-Z]{32}$
-          description: The enterprise ID to get a token for
+          description: The ID of the enterprise
       requestBody:
         description: Body
         content:
@@ -14202,7 +14202,7 @@ paths:
             minLength: 32
             maxLength: 32
             pattern: ^[0-9a-zA-Z]{32}$
-          description: The enterprise ID to get a token for
+          description: The ID of the enterprise
         - name: unmask
           in: query
           description: Whether to unmask sensitive TIN information in the response (defaults to false)
@@ -112621,36 +112621,51 @@ components:
       properties:
         error:
           type: string
-          description: Error message describing the validation failure
-          example: Bad Request
-        message:
+          description: Human-readable error message describing why the request was rejected
+          example: Request validation failed
+        errorName:
           type: string
-          description: Details of why the request was rejected
-          example: Invalid request
-        issues:
-          type: array
-          items:
-            type: object
-            additionalProperties: {}
-          description: Per-field validation failures when the request body fails schema validation
+          description: Machine-readable error code returned by the API gateway
+          example: BadRequest
+        reqId:
+          type: string
+          description: Request identifier assigned by the API gateway
+          example: ck1234567890abcdef
+        context:
+          type: object
+          properties:
+            issues:
+              type: array
+              items:
+                type: object
+                additionalProperties: {}
+              description: Per-field validation failures when the request body fails schema validation
+          additionalProperties: true
+          description: Additional structured error context returned by the API gateway
       required:
         - error
-        - message
       title: TaxBadRequestErrorResponseDto
     TaxConflictErrorResponseDto:
       type: object
       properties:
         error:
           type: string
-          description: Error message indicating a tax form was already submitted for the current tax year
-          example: Conflict
-        message:
-          type: string
-          description: Details of the existing submission conflict
+          description: Human-readable message explaining why the submission conflicts with an existing record
           example: A tax form has already been submitted for this enterprise for the current tax year
+        errorName:
+          type: string
+          description: Machine-readable error code returned by the API gateway
+          example: Conflict
+        reqId:
+          type: string
+          description: Request identifier assigned by the API gateway
+          example: ck1234567890abcdef
+        context:
+          type: object
+          additionalProperties: {}
+          description: Additional structured error context returned by the API gateway
       required:
         - error
-        - message
       title: TaxConflictErrorResponseDto
     TaxCountry:
       type: string
@@ -114218,12 +114233,22 @@ components:
       properties:
         error:
           type: string
-          description: Error message when the caller lacks permission on the enterprise
-          example: Forbidden
-        message:
-          type: string
-          description: Explicit deny message
+          description: Human-readable error message when the caller lacks permission on the enterprise
           example: User does not have admin permission on enterprise
+        errorName:
+          type: string
+          description: Machine-readable error code returned by the API gateway
+          example: Forbidden
+        reqId:
+          type: string
+          description: Request identifier assigned by the API gateway
+          example: ck1234567890abcdef
+        context:
+          type: object
+          additionalProperties: {}
+          description: Additional structured error context returned by the API gateway
+      required:
+        - error
       title: TaxForbiddenErrorResponseDto
     TaxNonreportingIgaCategory:
       type: string
@@ -114427,15 +114452,22 @@ components:
       properties:
         error:
           type: string
-          description: Error message indicating the resource was not found
-          example: Not Found
-        message:
-          type: string
-          description: Which resource could not be found
+          description: Human-readable message indicating which resource could not be found
           example: Enterprise not found
+        errorName:
+          type: string
+          description: Machine-readable error code returned by the API gateway
+          example: NotFound
+        reqId:
+          type: string
+          description: Request identifier assigned by the API gateway
+          example: ck1234567890abcdef
+        context:
+          type: object
+          additionalProperties: {}
+          description: Additional structured error context returned by the API gateway
       required:
         - error
-        - message
       title: TaxNotFoundErrorResponseDto
     TaxRequiredAddress:
       type: object
@@ -114478,29 +114510,44 @@ components:
       properties:
         error:
           type: string
-          description: Error code emitted when the caller exceeds the rate limit
-          example: rate_limit_exceeded
-        message:
-          type: string
-          description: How long to wait before retrying
+          description: Human-readable rate limit message indicating how long to wait before retrying
           example: Rate limit exceeded. Please retry after 30 seconds.
+        errorName:
+          type: string
+          description: Machine-readable error code returned by the API gateway
+          example: RateLimitExceeded
+        reqId:
+          type: string
+          description: Request identifier assigned by the API gateway
+          example: ck1234567890abcdef
+        context:
+          type: object
+          additionalProperties: {}
+          description: Additional structured error context returned by the API gateway
       required:
         - error
-        - message
       title: TaxTooManyRequestsErrorResponseDto
     TaxUnauthorizedErrorResponseDto:
       type: object
       properties:
         error:
           type: string
-          description: Error name for the rejected request
-          example: Unauthorized
-        message:
+          description: Human-readable reason the request was rejected
+          example: User ID is required
+        errorName:
           type: string
-          description: Reason the request was rejected
-          example: Unauthorized Error
+          description: Machine-readable error code returned by the API gateway
+          example: Unauthorized
+        reqId:
+          type: string
+          description: Request identifier assigned by the API gateway
+          example: ck1234567890abcdef
+        context:
+          type: object
+          additionalProperties: {}
+          description: Additional structured error context returned by the API gateway
       required:
-        - message
+        - error
       title: TaxUnauthorizedErrorResponseDto
     TestcoinAddress:
       title: Testcoin Address
