@@ -47519,10 +47519,12 @@ paths:
       x-internal: false
       parameters:
         - name: token
+          description: Chain-specific token symbol.
           in: path
           required: true
           schema:
             type: string
+            example: eth:usd1
             minLength: 1
       responses:
         '200':
@@ -47842,13 +47844,14 @@ paths:
             example: '0'
             pattern: ^[0-9]+$
         - name: sortBy
-          description: Field name for sorting
+          description: Field name for sorting (defaults to createdAt).
           in: query
           schema:
             type: string
             enum:
               - createdAt
-            example: createdAt
+              - updatedAt
+            example: updatedAt
         - name: sortOrder
           description: Sort direction
           in: query
@@ -47858,6 +47861,22 @@ paths:
               - ASC
               - DESC
             example: DESC
+        - name: updatedFrom
+          description: Orders updated at or after this time. Not the creation time.
+          in: query
+          schema:
+            type: string
+            example: '2025-05-24T07:28:17.042Z'
+            format: date-time
+            title: ISO Date String
+        - name: updatedTo
+          description: Orders updated at or before this time. The whole millisecond is included.
+          in: query
+          schema:
+            type: string
+            example: '2025-06-23T07:28:17.042Z'
+            format: date-time
+            title: ISO Date String
         - name: token
           description: Token identifier to filter orders
           in: query
@@ -48342,6 +48361,22 @@ paths:
               - ASC
               - DESC
             example: DESC
+        - name: updatedFrom
+          description: Orders updated at or after this time. Not the creation time.
+          in: query
+          schema:
+            type: string
+            example: '2025-05-24T07:28:17.042Z'
+            format: date-time
+            title: ISO Date String
+        - name: updatedTo
+          description: Orders updated at or before this time. The whole millisecond is included.
+          in: query
+          schema:
+            type: string
+            example: '2025-06-23T07:28:17.042Z'
+            format: date-time
+            title: ISO Date String
         - name: enterpriseId
           description: Enterprise id
           in: path
@@ -49060,7 +49095,10 @@ paths:
                 properties: {}
     post:
       summary: Create Compliance Request (Issuer)
-      description: Submits a freeze or unfreeze compliance request for an address.
+      description: |-
+        Submits a compliance request to freeze or unfreeze an address, or pause or unpause a token contract.
+
+        **Requires access token scope:** `enterprise_manage_all`
       operationId: stablecoin.v1.issuer.compliance-requests.post
       tags:
         - Stablecoin
@@ -49227,6 +49265,8 @@ paths:
         Cancels an active compliance request. Only requests in `created` or `pending_approval` status
         may be cancelled. If a pending approval exists in the Wallet Platform it is rejected as part
         of the cancellation.
+
+        **Requires access token scope:** `enterprise_manage_all`
       operationId: stablecoin.v1.issuer.compliance-requests.cancel.patch
       tags:
         - Stablecoin
