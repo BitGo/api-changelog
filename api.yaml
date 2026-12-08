@@ -46099,13 +46099,15 @@ paths:
         user does, the connection is incomplete. To resolve it:
 
         1. Call this endpoint with the bank transfer method ID.
-        2. Open Plaid Link with the returned `token`, and have the user complete
-           the flow.
-        3. Call `/api/tradfi/v1/plaid/link/token/update/complete`.
+        2. Open Plaid Link with the returned link token, and have
+           the user complete the flow.
+        3. Call `/api/tradfi/v1/plaid/link/token/update/complete` with the
+           enterprise ID, bank transfer method ID, and public token returned by
+           Plaid Link.
 
         Completing update mode clears `plaid-refresh` on every bank transfer
         method linked to the same Plaid Item, so one refresh fixes all accounts
-        the user connected from that bank. The token expires after 30 minutes.
+        the user connected from that bank. The link token expires after 30 minutes.
 
         **Requires access token scope:** `wallet_manage_all`
       operationId: tradfi.v1.plaid.link.token.update
@@ -46220,10 +46222,15 @@ paths:
                 bankTransferMethodId:
                   type: string
                   description: |
-                    The ID of the bank transfer method used to create the update mode token. Accepts either the bank transfer method ID or its bank account ID (`bankAccountId`).
+                    The ID of the bank transfer method used to create the link token for update mode. Accepts either the bank transfer method ID or its bank account ID (`bankAccountId`).
+                publicToken:
+                  type: string
+                  description: The public token returned by Plaid Link after completing update mode
+                  minLength: 1
               required:
                 - enterpriseId
                 - bankTransferMethodId
+                - publicToken
       responses:
         '200':
           description: OK
@@ -46439,6 +46446,94 @@ paths:
                 $ref: '#/components/schemas/V1ErrorResponse'
         '404':
           description: Not Found – the transfer does not exist (JSON `V1ErrorResponse`), or this path is unavailable in production (plain `Not Found` body, same as an unregistered path)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/V1ErrorResponse'
+            text/plain:
+              schema:
+                type: string
+                example: Not Found
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/V1ErrorResponse'
+  /api/tradfi/v1/sandbox/bank-transfer-methods/{id}/required-action:
+    patch:
+      tags:
+        - Fiat
+      summary: Force a required action on a bank transfer method (sandbox)
+      operationId: tradfi.v1.sandbox.bankTransferMethods.requiredAction
+      x-internal: false
+      description: |-
+        Makes a bank transfer method report the given entry in `requiredActions`, so you can test how your integration handles it. Only available in testnet.
+
+        The only supported action is `plaid-refresh`, which requires a bank transfer method linked through Plaid. It applies to every bank transfer method linked to the same Plaid connection, and clears the same way a real one does: by completing Plaid Link update mode.
+
+        **Requires access token scope:** `wallet_manage_all`
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: The bank transfer method ID
+      requestBody:
+        required: true
+        description: The required action the bank transfer method should report
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - requiredAction
+              properties:
+                requiredAction:
+                  type: string
+                  enum:
+                    - plaid-refresh
+                  description: The required action to force
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    description: The bank transfer method
+                    properties:
+                      id:
+                        type: string
+                      requiredActions:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            type:
+                              type: string
+                              example: plaid-refresh
+                            title:
+                              type: string
+                              example: Refresh Required
+        '400':
+          description: Bad Request – the action is not supported, or the bank transfer method is not linked through Plaid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/V1ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/V1ErrorResponse'
+        '404':
+          description: Not Found – the bank transfer method does not exist (JSON `V1ErrorResponse`), or this path is unavailable in production (plain `Not Found` body, same as an unregistered path)
           content:
             application/json:
               schema:
