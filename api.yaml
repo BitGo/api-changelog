@@ -46335,7 +46335,7 @@ paths:
         Currently, only ACH bank transfer methods will be accepted.
 
         Ensure you set all the required permissions to the token before
-        submitting it: `auth` and `signal`.
+        submitting it: `auth`, `signal` and `identity`.
 
         Optionally, you can provide the description for the bank transfer
         method. The description is the display name and works similarly to a
@@ -46386,7 +46386,7 @@ paths:
                 required:
                   - data
         '400':
-          description: Bad Request - Required parameters are missing, the processor token is invalid, it is not linked to an ACH account, or it does not have the `signal` product enabled
+          description: Bad Request - Required parameters are missing, the processor token is invalid, it is not linked to an ACH account, or it does not have the `signal` or `identity` product enabled
           content:
             application/json:
               schema:
@@ -46593,6 +46593,90 @@ paths:
               schema:
                 type: string
                 example: Not Found
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/V1ErrorResponse'
+  /api/tradfi/v1/sandbox/bank-transfer-methods/{id}/simulate-deposit:
+    post:
+      tags:
+        - Fiat
+      summary: Simulate a deposit to a bank transfer method's vBAN (sandbox)
+      operationId: tradfi.v1.sandbox.bank-transfer-methods.simulate-deposit
+      x-internal: false
+      description: |-
+        Simulates an incoming deposit to the virtual account of a bank transfer method, so that clients can complete the penny test in a sandbox environment.
+        **Requires access token scope:** `wallet_spend_all`
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: The bank transfer method's ID.
+      requestBody:
+        description: The simulated deposit's amount and the sender name to match against the bank transfer method's beneficiary name.
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - amount
+                - counterpartyName
+              properties:
+                amount:
+                  type: string
+                  description: The positive amount of the simulated deposit, as a decimal string.
+                  example: '1.00'
+                counterpartyName:
+                  type: string
+                  description: The sender name of the simulated deposit. Compared with the beneficiary name of the bank transfer method on penny-test vBANs.
+                  example: Jane Doe
+            example:
+              amount: '1.00'
+              counterpartyName: Jane Doe
+      responses:
+        '201':
+          description: Created – the simulated deposit was indexed. The penny test's result is delivered later through a webhook.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      transactionId:
+                        type: string
+                        description: The ID of the indexed transaction.
+                      vbanId:
+                        type: string
+                        description: The ID of the vBAN the deposit was indexed to.
+        '400':
+          description: Bad Request – `amount` or `counterpartyName` is missing, blank, or not a string.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/V1ErrorResponse'
+        '404':
+          description: Not Found – the bank transfer method does not exist or belongs to another enterprise, or the ID is malformed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/V1ErrorResponse'
+            text/plain:
+              schema:
+                type: string
+                example: Not Found
+        '422':
+          description: Unprocessable Entity – the `amount` is zero, negative, or not a number; the bank transfer method has no vBAN; or the vBAN's indexer does not support simulated deposits.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/V1ErrorResponse'
         '500':
           description: Internal Server Error
           content:
