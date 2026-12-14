@@ -45742,6 +45742,7 @@ paths:
       summary: Get a bank transfer
       description: |-
         Gets a bank transfer by its `id` or `txid`. Either identifier may be used interchangeably.
+        Supports transfers across bank rails, including ACH and wire transfers (`wire-domestic`, `wire-iban`, `wire-swift`). For sent or settled wire transfers, bank trace references (`imad`, `omad`, and `uetr`) are returned under `counterparty.details` when provided by the bank.
         **Requires access token scope:** `wallet_view_all` or `wallet_spend_all`
       operationId: tradfi.v1.bank-transfers.get
       tags:
@@ -78198,12 +78199,55 @@ components:
           type: object
           nullable: true
           additionalProperties: true
-          description: Information about the counterparty of the transfer. The available fields vary by bank rail and region (e.g. name, financial institution, country). The counterparty account number is masked, exposing only the last four characters (e.g. "*****7890"). Null until counterparty details are available, typically once the transfer has settled.
+          description: Information about the counterparty of the transfer. The available fields vary by bank rail and region (e.g. name, financial institution, country) and are populated on a best-effort basis. The counterparty account number is masked, exposing only the last four characters (e.g. "*****7890"). For wire transfers, bank trace references (`imad`, `omad`, `uetr`) are nested under `details` when available. Null until counterparty details are available, typically once the transfer has settled.
+          properties:
+            accountNumber:
+              type: string
+              nullable: true
+              description: Masked counterparty account number, exposing only the last four characters (e.g., "*****7890").
+            bankName:
+              type: string
+              nullable: true
+              description: Name of the counterparty's bank.
+            beneficiaryName:
+              type: string
+              nullable: true
+              description: Name of the beneficiary.
+            institutionId:
+              type: string
+              nullable: true
+              description: Financial institution identifier (e.g., routing number or BIC/SWIFT code).
+            originatorName:
+              type: string
+              nullable: true
+              description: Name of the originator.
+            details:
+              type: object
+              nullable: true
+              additionalProperties: true
+              description: Rail- and source-specific transfer details, such as wire trace references. Populated on a best-effort basis when provided by the bank.
+              properties:
+                imad:
+                  type: string
+                  nullable: true
+                  description: Fedwire Input Message Accountability Data (IMAD) reference, when provided by the bank for wire transfers.
+                omad:
+                  type: string
+                  nullable: true
+                  description: Fedwire Output Message Accountability Data (OMAD) reference, when provided by the bank for wire transfers.
+                uetr:
+                  type: string
+                  nullable: true
+                  description: SWIFT Unique End-to-End Transaction Reference (UETR), when provided by the bank for wire transfers.
           example:
-            name: Jane Doe
             accountNumber: '*****7890'
-            financialInstitution: COBADEFFXXX
-            country: DE
+            bankName: Example Bank
+            beneficiaryName: Jane Doe
+            institutionId: COBADEFFXXX
+            details:
+              imad: 20260714MMQFMP01000001
+              omad: 20260714QMGFMP01000002
+              uetr: 97ed4827-7b6f-4491-a06f-b548d5a7512d
         createdAt:
           type: string
           format: date-time
@@ -115723,6 +115767,9 @@ components:
       type: string
       enum:
         - ach-us
+        - wire-domestic
+        - wire-iban
+        - wire-swift
     TradingAccountSettingsResponse:
       title: TradingAccountSettingsResponse
       type: object
