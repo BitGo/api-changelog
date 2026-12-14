@@ -14288,6 +14288,72 @@ paths:
                     type: string
                 required:
                   - error
+  /api/identity-service/v1/enterprises/{enterpriseId}/tax-forms/documents:
+    get:
+      summary: Get 1099 Tax Documents
+      description: Retrieves available 1099 tax documents for the specified enterprise. Download links are short-lived.
+      operationId: identities.get.v1.enterprises.id.tax-forms.documents
+      tags:
+        - Tax
+      x-internal: false
+      parameters:
+        - name: enterpriseId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 32
+            maxLength: 32
+            pattern: ^[0-9a-zA-Z]{32}$
+          description: The ID of the enterprise
+      responses:
+        '200':
+          description: '200'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaxDocumentsResponse'
+        '400':
+          description: '400'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaxBadRequestErrorResponseDto'
+        '401':
+          description: '401'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaxUnauthorizedErrorResponseDto'
+        '403':
+          description: '403'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaxForbiddenErrorResponseDto'
+        '404':
+          description: '404'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaxNotFoundErrorResponseDto'
+        '429':
+          description: '429'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaxTooManyRequestsErrorResponseDto'
+        '500':
+          description: '500'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
   /api/identity-service/v1/products-configs:
     get:
       summary: Get BitGo Products Configuration
@@ -113140,6 +113206,52 @@ components:
         - data
       title: TaxDocumentationDataResponseDto
       description: Response returned when retrieving submitted tax documentation for an enterprise.
+    TaxDocumentsResponse:
+      type: object
+      properties:
+        documents:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+              type:
+                type: string
+                enum:
+                  - 1099_DA
+                  - 1099_INT
+                  - 1099_MISC
+              year:
+                type: integer
+              revision:
+                type: integer
+              revisionType:
+                type: string
+                enum:
+                  - ORIGINAL
+                  - CORRECTION
+                  - VOID
+              url:
+                type: string
+                format: uri
+              expiresAt:
+                type: string
+                format: date-time
+                description: BitGo-computed download link expiration
+            required:
+              - id
+              - type
+              - year
+              - revision
+              - revisionType
+              - url
+              - expiresAt
+      required:
+        - documents
+      title: TaxDocumentsResponse
+      description: Available 1099 tax documents with short-lived download links.
     TaxEDeliveryConsentOptions:
       type: object
       properties:
