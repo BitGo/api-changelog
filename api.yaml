@@ -12422,6 +12422,8 @@ paths:
                       description: Detailed error messages
                 required:
                   - error
+      security:
+        - BearerAuth: []
   /api/identity-service/v1/identities/{identityId}:
     patch:
       summary: Update KYB Identity
@@ -12573,6 +12575,8 @@ paths:
                       description: Detailed error messages
                 required:
                   - error
+      security:
+        - BearerAuth: []
     get:
       summary: Get KYB Identity
       description: Retrieve an identity by its ID, including all related information. Requires User-Id header and user can only access identities they created.
@@ -12682,6 +12686,8 @@ paths:
                       description: Detailed error messages
                 required:
                   - error
+      security:
+        - BearerAuth: []
   /api/identity-service/v1/identities/{identityId}/auto-kyb/latest:
     get:
       summary: Get Latest AutoKYB Outcome
@@ -12772,6 +12778,8 @@ paths:
                       description: Detailed error messages
                 required:
                   - error
+      security:
+        - BearerAuth: []
   /api/identity-service/v1/identities/{identityId}/associated-people/{associatedPersonId}:
     delete:
       summary: Remove Associated Person
@@ -12936,6 +12944,8 @@ paths:
                       description: Detailed error messages
                 required:
                   - error
+      security:
+        - BearerAuth: []
   /api/identity-service/v1/agreements/{agreementId}:
     get:
       summary: Get legal disclosure and agreement
@@ -13016,6 +13026,8 @@ paths:
                     type: string
                 required:
                   - error
+      security:
+        - BearerAuth: []
   /api/identity-service/v1/identities/{identityId}/agreements:
     post:
       summary: Submit Agreement Attestations
@@ -14058,6 +14070,8 @@ paths:
                     type: string
                 required:
                   - error
+      security:
+        - BearerAuth: []
   /api/identity-service/v1/enterprises/{enterpriseId}/tax-forms/w-8ben:
     post:
       summary: Submit Form W-8BEN Tax Documentation
@@ -14136,6 +14150,8 @@ paths:
                     type: string
                 required:
                   - error
+      security:
+        - BearerAuth: []
   /api/identity-service/v1/enterprises/{enterpriseId}/tax-forms/w-8ben-e:
     post:
       summary: Submit Form W-8BEN-E Tax Documentation
@@ -14214,6 +14230,8 @@ paths:
                     type: string
                 required:
                   - error
+      security:
+        - BearerAuth: []
   /api/identity-service/v1/enterprises/{enterpriseId}/tax-forms:
     get:
       summary: Get Tax Documentation Data
@@ -14288,6 +14306,8 @@ paths:
                     type: string
                 required:
                   - error
+      security:
+        - BearerAuth: []
   /api/identity-service/v1/enterprises/{enterpriseId}/tax-forms/documents:
     get:
       summary: Get 1099 Tax Documents
@@ -14354,6 +14374,8 @@ paths:
                     type: string
                 required:
                   - error
+      security:
+        - BearerAuth: []
   /api/identity-service/v1/products-configs:
     get:
       summary: Get BitGo Products Configuration
@@ -42640,6 +42662,14 @@ paths:
           schema:
             type: string
             example: usd1
+        - name: automation
+          description: When true, list only pairs explicitly enabled for automation.
+          in: query
+          schema:
+            type: string
+            enum:
+              - 'true'
+              - 'false'
         - name: enterpriseId
           description: Enterprise ID to retrieve asset pairs for
           in: path
@@ -44950,7 +44980,7 @@ paths:
                 additionalProperties: true
     post:
       summary: Initiate Sumsub IDV for a user
-      description: Initiates the Sumsub identity verification flow for a user within an enterprise. Returns a WebSDK URL when verification is pending, or a completion status if the user has already been verified.
+      description: Initiates the Sumsub identity verification flow for a user within an enterprise. Returns a WebSDK URL when verification is pending, or a completion status if the user has already been verified. The user must be the caller or the enterprise's primary contact; any other user returns 403. A 403 is also returned if the user already has a verification linked to neither this enterprise nor the caller's organization, unless the caller's organization has been exempted.
       operationId: sumsub.post.v1.idv
       tags:
         - Identity Verification (IDV)
@@ -134944,6 +134974,9 @@ components:
             - enterpriseId
         - $ref: '#/components/schemas/webauthnInfo'
   securitySchemes:
+    BearerAuth1:
+      type: http
+      scheme: bearer
     bearerAuth:
       type: http
       scheme: bearer
