@@ -219,213 +219,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PlatformPlatformError'
-  /api/v2/{coin}/wallet/{walletId}:
-    put:
-      tags:
-        - Wallet
-      summary: Update wallet
-      operationId: v2.wallet.update
-      description: Update a wallet by its `coin` and `walletId`.
-      parameters:
-        - $ref: '#/components/parameters/pathCoin'
-        - $ref: '#/components/parameters/pathWalletId'
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/UpdateWallet'
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PlatformWallet'
-        '400':
-          description: Bad Request
-          content:
-            application/json:
-              schema:
-                oneOf:
-                  - $ref: '#/components/schemas/PlatformPlatformError'
-                  - $ref: '#/components/schemas/PlatformInvalidWalletId'
-        '403':
-          description: Forbidden
-        '404':
-          description: Not Found
-    delete:
-      summary: Delete wallet
-      description: |-
-        Deletes a wallet, or removes the calling user from it when other users remain. A wallet is only
-        deleted when its balances are zero, the caller is its only administrator (or the organization uses
-        the user management service), and its enterprise is not frozen.
-
-        consequence: any other caller is answered with a 403 before anything is deleted
-        controller rejects the request with a 403
-        follows the controller
-        consequence: callers MUST NOT read it as a missing wallet
-        200 wallet is not marked deleted on that path
-        and the wallet stays for its other users — consequence: the 200 wallet still exists
-        unchanged
-        including the argument-less `InvalidWalletId` the controller throws for an unparsable wallet id
-        (removeWallet.ts:215, `context` empty) — its id-bearing handwritten shape can never match that
-        body, and a generated oneOf with it as a named sibling would be dead
-      operationId: v2.wallet.remove
-      tags:
-        - Wallet
-      x-internal: false
-      parameters:
-        - name: coin
-          description: The cryptocurrency symbol of the wallet
-          in: path
-          required: true
-          schema:
-            allOf:
-              - $ref: '#/components/schemas/CoinString'
-        - name: walletId
-          description: The id of the wallet to delete.
-          in: path
-          required: true
-          schema:
-            allOf:
-              - $ref: '#/components/schemas/WalletIdNonEmptyString'
-            example: 59cd72485007a239fb00282ed480da1f
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Wallet'
-        '400':
-          description: Bad Request
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PlatformError'
-        '401':
-          description: Unauthorized
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PlatformError'
-        '403':
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PlatformError'
-        '404':
-          description: Not Found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PlatformError'
-    get:
-      summary: Get wallet by coin and ID
-      description: Returns wallet and balance details for a wallet.
-      operationId: v2.wallet.get
-      tags:
-        - Wallet
-      parameters:
-        - name: allTokens
-          description: Include data for all subtokens (i.e. ERC20 Tokens, Stellar Tokens)
-          in: query
-          schema:
-            type: boolean
-        - name: unspentCount
-          description: True, if including unspent count for UTXO-based coins.
-          in: query
-          schema:
-            type: boolean
-        - name: includeRbf
-          description: True, if including Replace-By-Fee (RBF) transactions in the total balance amount.
-          in: query
-          schema:
-            type: boolean
-        - name: expandAdvancedWhitelist
-          description: True, if including the advanced whitelist wallet address in the response. The address is annotated as part of the whitelist entry metadata
-          in: query
-          schema:
-            type: boolean
-        - name: includeStakingBalances
-          description: Includes the staked balance and reward balance of the wallet
-          in: query
-          schema:
-            type: boolean
-        - name: includeBalance
-          description: Omit trying to fetch the wallet balance
-          in: query
-          schema:
-            type: boolean
-        - name: includeEvmKeyringWhitelist
-          description: |-
-            When true, includes whitelist policy rules from all EVM keyring derived wallets
-            in addition to the main wallet's rules. Each merged rule is tagged with the
-            source walletId so the caller can identify which network it belongs to.
-            Only applicable for EVM keyring wallets (parent or derived).
-          in: query
-          schema:
-            type: boolean
-        - name: exactConfirmedBalance
-          description: |-
-            When set to true, the `confirmedBalance` in the response will be the exact on-chain balance
-            without considering any unconfirmed transactions (for UTXO-based coins only).
-
-            When `false`, the `confirmedBalance` will not include the outputs consumed of unconfirmed
-            withdrawals. This may be inaccurate in certain situations
-
-            Default value: false.
-          in: query
-          schema:
-            type: boolean
-        - name: coin
-          in: path
-          required: true
-          schema:
-            $ref: '#/components/schemas/CoinString'
-        - name: walletId
-          in: path
-          required: true
-          schema:
-            $ref: '#/components/schemas/WalletIdString'
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Wallet'
-        '400':
-          description: Bad Request
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PlatformError'
-        '401':
-          description: Unauthorized
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PlatformError'
-        '403':
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PlatformError'
-        '404':
-          description: Not Found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PlatformError'
-        '500':
-          description: Internal Server Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PlatformError'
   /api/v2/{coin}/wallet/{walletId}/webhooks/notifications:
     x-internal: false
     get:
@@ -483,232 +276,6 @@ paths:
                   - $ref: '#/components/schemas/InvalidWalletId'
         '401':
           description: Unauthorized
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PlatformError'
-        '404':
-          description: Not Found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PlatformError'
-  /api/v2/wallet/{walletId}/reservedunspents:
-    delete:
-      tags:
-        - Wallet
-      summary: Release unspent reservation
-      description: Release unspents from reservation to be accessible for transactions.
-      operationId: v2.wallet.reservedunspent.delete
-      parameters:
-        - $ref: '#/components/parameters/pathWalletId'
-        - name: id
-          in: query
-          required: true
-          schema:
-            type: array
-            items:
-              $ref: '#/components/schemas/UnspentId'
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  unspents:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/ReservedUnspent'
-        '400':
-          description: Bad Request
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PlatformPlatformError'
-    get:
-      tags:
-        - Wallet
-      summary: List unspent reservation
-      description: Query reserved unspents in the wallet.
-      operationId: v2.wallet.reservedunspent.list
-      parameters:
-        - $ref: '#/components/parameters/pathWalletId'
-        - name: prevId
-          description: Return the next batch of results, based on the "nextBatchPrevId" value from the previous batch.
-          in: query
-          schema:
-            type: string
-        - $ref: '#/components/parameters/limit'
-        - name: expireTimeGt
-          description: Returns reserved unspents with an `expireTime` greater than this value.
-          in: query
-          schema:
-            type: string
-            format: date-time
-        - name: expireTimeLte
-          description: Returns reserved unspents with an `expireTime` less than or equal to this value.
-          in: query
-          schema:
-            type: string
-            format: date-time
-        - name: expireTime
-          description: Returns reserved unspents with an `expireTime` equal to this value. If `never`, returns unspents without expiration dates.
-          in: query
-          schema:
-            type: string
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  unspents:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/ReservedUnspent'
-                  nextBatchPrevId:
-                    type: string
-        '400':
-          description: Bad Request
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PlatformPlatformError'
-    put:
-      tags:
-        - Wallet
-      summary: Modifying unspent reservation
-      description: Modify expire time of reserved unspents.
-      operationId: v2.wallet.reservedunspent.put
-      parameters:
-        - $ref: '#/components/parameters/pathWalletId'
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                unspentIds:
-                  type: array
-                  minItems: 1
-                  items:
-                    $ref: '#/components/schemas/UnspentId'
-                changes:
-                  type: object
-                  properties:
-                    expireTime:
-                      type: string
-                      description: Time in date-time format when reservation expires. If 'never', reservation doesn't expire.
-              required:
-                - unspentIds
-                - changes
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  unspents:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/ReservedUnspent'
-        '400':
-          description: Bad Request
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PlatformPlatformError'
-    post:
-      summary: Make unspent reservation
-      description: |-
-        Marks the unspents of a UTXO wallet as reserved, so they cannot be used in transactions until the
-        reservation expires or is released.
-
-        caller is answered with a 403 before a reservation is written
-        codec follows the controller
-        the gate — consequence: the codec is not looser than it (at least one unspent id, and only the
-        reservation types `ordinal` and `inscription`)
-        them — consequence: the controller answers a mismatch with a 400
-        consequence: reserving unknown unspents fails with a 400
-        including the `InvalidWalletId` the wallet lookup throws with the wallet id in `context.id`
-        (getWallets.ts:34) and the gate's schema violations — a generated oneOf with the named sibling
-        would double-match the named body and reject it
-      operationId: v2.wallet.reservedunspent.add
-      tags:
-        - Wallet
-      x-internal: false
-      parameters:
-        - name: walletId
-          description: The id of the wallet whose unspents to reserve.
-          in: path
-          required: true
-          schema:
-            allOf:
-              - $ref: '#/components/schemas/WalletIdNonEmptyString'
-            example: 59cd72485007a239fb00282ed480da1f
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              description: |-
-                Make unspent reservation request body
-
-                Marks the unspents of a UTXO wallet as reserved, so they cannot be used in transactions until the
-                reservation expires or is released.
-              properties:
-                unspentIds:
-                  type: array
-                  minItems: 1
-                  items:
-                    type: string
-                    description: Ids of the unspents to reserve, in the form `<txid>:<index>`.
-                expireTime:
-                  type: string
-                  description: Time when the reservation expires. An ISO date-time, or `never` for no expiry.
-                type:
-                  type: string
-                  enum:
-                    - ordinal
-                    - inscription
-                  description: The kind of reservation to make.
-                inscriptionIds:
-                  type: array
-                  items:
-                    type: string
-                    description: Ids of the inscriptions the reserved unspents hold, for an `inscription` reservation.
-                    pattern: ^[a-f\d]{64}i\d+$
-                    example: 003f688cc349f1fca8ac5ffa21671ca911b6ef351085c60733ed8c2ebf162cb8i2
-              required:
-                - unspentIds
-                - expireTime
-      responses:
-        '201':
-          description: Created
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ReservedUnspentAddResponse'
-        '400':
-          description: Bad Request
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PlatformError'
-        '401':
-          description: Unauthorized
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PlatformError'
-        '403':
-          description: Forbidden
           content:
             application/json:
               schema:
@@ -38373,7 +37940,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Wallet1'
+                $ref: '#/components/schemas/Wallet'
         '400':
           description: Bad Request
           content:
@@ -38619,41 +38186,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PlatformError3'
-  /api/v2/{coin}/wallet/{walletId}/tx/build:
-    post:
-      tags:
-        - Wallet
-      summary: Build a transaction
-      operationId: v2.wallet.tx.build
-      description: |
-        Build a transaction from the wallet using provided options. Use only with multisignature wallets. For MPC wallets, use [Create transaction request](/reference/v2wallettxrequestcreate). If you want to build, sign, and send all in one call, use [Send transaction](/reference/expresswalletsendcoins).
-      parameters:
-        - $ref: '#/components/parameters/pathCoin'
-        - $ref: '#/components/parameters/pathWalletId'
-        - $ref: '#/components/parameters/destinationTag'
-      requestBody:
-        content:
-          application/json:
-            schema:
-              oneOf:
-                - $ref: '#/components/schemas/TransactionBuildRequest'
-                - $ref: '#/components/schemas/NonParticipationTransactionBuildRequest'
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TransactionBuildResult'
-        '400':
-          description: Bad Request
-          content:
-            application/json:
-              schema:
-                oneOf:
-                  - $ref: '#/components/schemas/PlatformError3'
-                  - $ref: '#/components/schemas/InvalidAddress'
-                  - $ref: '#/components/schemas/InvalidWalletId1'
   /api/v2/{coin}/wallet/{walletId}/consolidateUnspents:
     post:
       tags:
@@ -38765,7 +38297,7 @@ paths:
         - $ref: '#/components/parameters/ScopeName'
         - $ref: '#/components/parameters/Touchpoints'
         - $ref: '#/components/parameters/PolicyRuleIdQuery'
-        - $ref: '#/components/parameters/Limit1'
+        - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/PrevId'
         - $ref: '#/components/parameters/FilteringConditionParameterNameAndValue'
       responses:
@@ -47247,7 +46779,10 @@ paths:
   /api/stablecoin/v1/enterprise/{enterpriseId}/agreement:
     put:
       summary: Accept Minting Terms
-      description: Accepts minting terms for a given enterprise.
+      description: |-
+        Accepts minting terms for a given enterprise.
+
+        **Requires access token scope:** any one of `enterprise_manage_all`, `wallet_spend_all`, `wallet_spend_enterprise`, `wallet_manage_all`, `wallet_manage_enterprise`, or wallet-specific `wallet_spend:<goAccountWalletId>` / `wallet_manage:<goAccountWalletId>` scopes that together cover every Go Account the user belongs to.
       operationId: stablecoin.v1.enterprise.agreement.put
       tags:
         - Stablecoin
@@ -49320,6 +48855,12 @@ paths:
   /api/v1/user/login:
     post:
       summary: Login Request
+      description: |-
+        Password logins send `email` + `password` (+ `otp`). The route is registered unchecked, so a
+        Google OAuth login may instead send only `id_token`: the request channel picks the OAuth client
+        (web, a native mobile app, or the browser extension for an allow-listed `chrome-extension://`
+        Origin) and the token's `aud` must equal that client's ID. An extension login returns the
+        restricted extension profile scopes with a 2 h token and no refresh token.
       operationId: user.login
       tags:
         - User
@@ -50108,6 +49649,401 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PlatformError'
+  /api/v2/{coin}/wallet/{walletId}:
+    delete:
+      summary: Delete wallet
+      description: |-
+        Deletes a wallet, or removes the calling user from it when other users remain. A wallet is only
+        deleted when its balances are zero, the caller is its only administrator (or the organization uses
+        the user management service), and its enterprise is not frozen.
+
+        consequence: any other caller is answered with a 403 before anything is deleted
+        controller rejects the request with a 403
+        follows the controller
+        consequence: callers MUST NOT read it as a missing wallet
+        200 wallet is not marked deleted on that path
+        and the wallet stays for its other users — consequence: the 200 wallet still exists
+        unchanged
+        including the argument-less `InvalidWalletId` the controller throws for an unparsable wallet id
+        (removeWallet.ts:215, `context` empty) — its id-bearing handwritten shape can never match that
+        body, and a generated oneOf with it as a named sibling would be dead
+      operationId: v2.wallet.remove
+      tags:
+        - Wallet
+      x-internal: false
+      parameters:
+        - name: coin
+          description: The cryptocurrency symbol of the wallet
+          in: path
+          required: true
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/CoinString'
+        - name: walletId
+          description: The id of the wallet to delete.
+          in: path
+          required: true
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/WalletIdNonEmptyString'
+            example: 59cd72485007a239fb00282ed480da1f
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Wallet1'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+    get:
+      summary: Get wallet by coin and ID
+      description: Returns wallet and balance details for a wallet.
+      operationId: v2.wallet.get
+      tags:
+        - Wallet
+      parameters:
+        - name: allTokens
+          description: Include data for all subtokens (i.e. ERC20 Tokens, Stellar Tokens)
+          in: query
+          schema:
+            type: boolean
+        - name: unspentCount
+          description: True, if including unspent count for UTXO-based coins.
+          in: query
+          schema:
+            type: boolean
+        - name: includeRbf
+          description: True, if including Replace-By-Fee (RBF) transactions in the total balance amount.
+          in: query
+          schema:
+            type: boolean
+        - name: expandAdvancedWhitelist
+          description: True, if including the advanced whitelist wallet address in the response. The address is annotated as part of the whitelist entry metadata
+          in: query
+          schema:
+            type: boolean
+        - name: includeStakingBalances
+          description: Includes the staked balance and reward balance of the wallet
+          in: query
+          schema:
+            type: boolean
+        - name: includeBalance
+          description: Omit trying to fetch the wallet balance
+          in: query
+          schema:
+            type: boolean
+        - name: includeEvmKeyringWhitelist
+          description: |-
+            When true, includes whitelist policy rules from all EVM keyring derived wallets
+            in addition to the main wallet's rules. Each merged rule is tagged with the
+            source walletId so the caller can identify which network it belongs to.
+            Only applicable for EVM keyring wallets (parent or derived).
+          in: query
+          schema:
+            type: boolean
+        - name: exactConfirmedBalance
+          description: |-
+            When set to true, the `confirmedBalance` in the response will be the exact on-chain balance
+            without considering any unconfirmed transactions (for UTXO-based coins only).
+
+            When `false`, the `confirmedBalance` will not include the outputs consumed of unconfirmed
+            withdrawals. This may be inaccurate in certain situations
+
+            Default value: false.
+          in: query
+          schema:
+            type: boolean
+        - name: coin
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/CoinString'
+        - name: walletId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/WalletIdString'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Wallet1'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+    put:
+      summary: Update wallet
+      description: |-
+        Updates a wallet's label, notification setting, approval count, custom tags or coin-specific
+        properties. Changes that need an approval answer a 202 with the pending approval instead of the
+        updated wallet.
+
+        answered with a 401
+        controller rejects the request with a 403
+        immediately — the controller creates a pending approval and answers a 202 — consequence: the same
+        happens for `userKeySigningRequired` on an OFC wallet and for some custom-tag mutations
+        approval — consequence: the caller can retry after resolving the conflict
+        unchanged
+        fields the controller reads (`label`, `disableTransactionNotifications`, `approvalsRequired`,
+        `coinSpecific`, `buildDefaults`, `customChangeKeySignatures`); the rest (`userKeySigningRequired`,
+        `tokenFlushThresholds`, the custom-tag trio) is controller-gated — consequence: the codec follows
+        the controller and models all of them
+      operationId: v2.wallet.update
+      tags:
+        - Wallet
+      x-internal: false
+      parameters:
+        - name: coin
+          description: The cryptocurrency symbol of the wallet
+          in: path
+          required: true
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/CoinString'
+        - name: walletId
+          description: The id of the wallet.
+          in: path
+          required: true
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/WalletIdNonEmptyString'
+            example: 59cd72485007a239fb00282ed480da1f
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: |-
+                Update wallet request body
+
+                The wallet properties to change. Every field is optional; the controller applies each one it finds
+                and leaves the rest alone.
+              properties:
+                label:
+                  type: string
+                  description: New label of the wallet.
+                disableTransactionNotifications:
+                  type: boolean
+                  description: Whether to disable transaction notifications for the wallet.
+                approvalsRequired:
+                  oneOf:
+                    - type: string
+                    - type: number
+                  description: New number of approvals required to spend from the wallet.
+                userKeySigningRequired:
+                  type: boolean
+                  description: '[OFC only] Toggle whether every transaction requires a user-key signature.'
+                newKeychain:
+                  type: object
+                  description: |-
+                    [OFC only] The user keychain to enroll (first time) or rotate to, read only when enabling
+                    `userKeySigningRequired`. The controller requires both fields; dropping this object would
+                    leave signing required without the requested enrollment.
+                  properties:
+                    encryptedPrv:
+                      type: string
+                      description: Encrypted private key of the user keychain.
+                      minLength: 1
+                    pub:
+                      type: string
+                      description: Public key of the user keychain.
+                      minLength: 1
+                  required:
+                    - encryptedPrv
+                    - pub
+                tokenFlushThresholds:
+                  type: object
+                  additionalProperties:
+                    oneOf:
+                      - type: string
+                      - type: number
+                  description: New flush thresholds for the wallet's tokens, keyed by token name.
+                coinSpecific:
+                  description: |-
+                    Coin-specific properties to update, keyed by coin name, with values of any JSON shape — the
+                    same stock `Json` codec the initiate route already uses for free-form inputs. The documented
+                    values are booleans — for example `btc: { allowQuantumUnsafeAddresses: true }` — and a Lightning
+                    wallet sends a signed update: a `signedRequest` object (with an optional nested
+                    `watchOnlyAccounts` array of account records) alongside the `signature` that covers it. The coin
+                    layer validates its own fields.
+                  title: JSON
+                buildDefaults:
+                  type: object
+                  description: |-
+                    Wallet-level build defaults. A `null` clears the saved value, as the controller's parallel admin
+                    codec reads it.
+                  properties:
+                    autoReserveUnspentsOnBuildMins:
+                      nullable: true
+                      type: number
+                      description: Whether to auto-reserve the unspents used by a build.
+                    changeAddressType:
+                      nullable: true
+                      type: string
+                      description: Change address type.
+                    feeMultiplier:
+                      nullable: true
+                      type: number
+                      description: Fee multiplier.
+                    maxFeeRate:
+                      nullable: true
+                      type: number
+                      description: Maximum fee rate per kilobyte.
+                    minFeeRate:
+                      nullable: true
+                      type: number
+                      description: Wallet-level minimum fee rate that must be greater than or equal to the default.
+                    txFormat:
+                      type: string
+                      enum:
+                        - psbt
+                        - psbt-lite
+                        - legacy
+                      description: Transaction format for UTXO builds.
+                customChangeKeySignatures:
+                  type: object
+                  description: Custom change key signatures of the wallet.
+                  properties:
+                    backup:
+                      type: string
+                      description: Signature of the backup key.
+                    bitgo:
+                      type: string
+                      description: Signature of the BitGo key.
+                    user:
+                      type: string
+                      description: Signature of the user key.
+                customTags:
+                  type: array
+                  items:
+                    type: string
+                    description: Full replacement of the wallet's custom tags. Each tag is a plain string.
+                customTagsAdd:
+                  type: array
+                  items:
+                    type: string
+                    description: Custom tags to add. Each tag is a plain string.
+                customTagsRemove:
+                  type: array
+                  items:
+                    type: string
+                    description: Custom tags to remove. Each tag is a plain string.
+                tags:
+                  type: array
+                  items:
+                    type: string
+                    description: Tags to add or remove, together with `action`. The legacy form of the custom-tag mutation.
+                action:
+                  type: string
+                  enum:
+                    - add
+                    - remove
+                  description: 'What to do with the `tags` array: add the tags to the wallet, or remove them.'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Wallet1'
+        '202':
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdateWalletApprovalResponse'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/PlatformError'
+                  - $ref: '#/components/schemas/InvalidWalletId'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/PlatformError'
+                  - type: object
+                    properties:
+                      pendingApproval:
+                        type: string
+                        description: The pending approval that already covers this change, by public id.
+                    required:
+                      - pendingApproval
   /api/v2/{coin}/wallet/{walletId}/address:
     post:
       summary: Create address
@@ -51528,6 +51464,80 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PlatformError'
+  /api/v2/{coin}/wallet/{walletId}/governanceLocks:
+    get:
+      summary: Get a Canton wallet's CIP-0127 governance locks and locked balance summary
+      description: |-
+        Returns active and currently vesting CIP-0127 governance locks for a Canton
+        wallet (`canton` / `tcanton`), including top-level base-unit balance summaries
+        (`governanceLockedBalanceString`, `activeLockedBalanceString`,
+        `vestingBalanceString`, `withdrawableBalanceString`), per-`(lockKind, lockSubject)`
+        `groupedTotals`, and per-lock records with computed linear `withdrawableAmount`
+        for vesting locks. Expired vesting locks drop out automatically once spendable.
+
+        Keeping governance-lock reads on this dedicated endpoint leaves the default
+        wallet balance endpoints (`GET /wallet/{walletId}` and `GET /wallets`) and
+        `lockedBalanceString` untouched.
+
+        Non-Canton coins (including Canton tokens) answer HTTP 400.
+
+        `GET /api/v2/{coin}/wallet/{walletId}/governanceLocks`.
+      operationId: v2.wallet.governanceLocks
+      tags:
+        - Wallet
+      x-internal: false
+      parameters:
+        - name: coin
+          description: Coin identifier (`canton` or `tcanton`).
+          in: path
+          required: true
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/CoinNonEmptyString'
+        - name: walletId
+          description: Wallet ID to retrieve governance locks for.
+          in: path
+          required: true
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/WalletIdNonEmptyString'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WalletGovernanceLocksResponse'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
   /api/v2/{coin}/wallet/{walletId}/policy/rule:
     delete:
       summary: Delete wallet-policy rule
@@ -51630,7 +51640,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Wallet'
+                $ref: '#/components/schemas/Wallet1'
         '202':
           description: Accepted
           content:
@@ -51767,7 +51777,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Wallet'
+                $ref: '#/components/schemas/Wallet1'
         '202':
           description: Accepted
           content:
@@ -51894,7 +51904,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Wallet'
+                $ref: '#/components/schemas/Wallet1'
         '202':
           description: Accepted
           content:
@@ -53214,6 +53224,764 @@ paths:
                 oneOf:
                   - $ref: '#/components/schemas/PlatformError'
                   - $ref: '#/components/schemas/InvalidWalletId'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /api/v2/{coin}/wallet/{walletId}/tx/build:
+    post:
+      summary: Build transaction
+      description: |-
+        Builds an unsigned transaction from a multisig (onchain) wallet. MPC wallets build through the
+        transaction-request endpoint instead; a build on a TSS wallet answers a 400 that says so.
+
+        caller is answered with a 401; spending permission is only enforced when the transaction is sent
+        request with a 403
+        so the controller is the effective gate: it whitelists the parameters it knows (its global list
+        plus each coin's own list) and silently drops every other key — consequence: the codec keeps every
+        field optional and passes unknown keys through, and the coin layer validates its own parameters
+        key — consequence: the documented query parameters (`dt`, `offlineVerification`) are read from
+        the merged view like every body field
+        stays optional and undocumented for public callers
+        `keyDerivationPath`, `token`); everything else is coin specific — consequence: callers MUST NOT
+        assume any field beyond `coin`
+      operationId: v2.wallet.tx.build
+      tags:
+        - Wallet
+      x-internal: false
+      parameters:
+        - name: dt
+          description: Destination tag. Read only for coins whose addresses carry one (XRP).
+          in: query
+          schema:
+            type: string
+        - name: offlineVerification
+          description: Internal only. Includes the `txHexes` of the inputs in the result.
+          in: query
+          schema:
+            type: string
+        - name: coin
+          description: The cryptocurrency symbol of the wallet
+          in: path
+          required: true
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/CoinString'
+        - name: walletId
+          description: The id of the wallet.
+          in: path
+          required: true
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/WalletIdNonEmptyString'
+            example: 59cd72485007a239fb00282ed480da1f
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: |-
+                Build transaction request body
+
+                The parameters of the transaction to build. A multisig (onchain) wallet only; MPC wallets build through
+                transaction requests. The controller merges the query over the body, keeps only the parameters on its
+                whitelist (the global list plus the coin's own list), and drops every other key without rejecting it,
+                so the decoded body carries the documented fields and the rest passes through unchecked.
+              properties:
+                preview:
+                  nullable: true
+                  type: boolean
+                  description: |-
+                    Returns a preview without building or storing anything. The controller decodes `null` as
+                    `false` (`fromNullable(t.boolean, false)`), so a typed handler MUST treat `null` as absent.
+                pendingApprovalId:
+                  type: string
+                  description: Id of a pending approval whose transaction to rebuild.
+                type:
+                  type: string
+                  description: The kind of transaction to build, for coins with more than one.
+                consolidationMode:
+                  type: string
+                  enum:
+                    - single-asset
+                    - legacy-multi-asset
+                  description: SOL consolidation mode. Omit to keep the legacy multi-asset behavior.
+                messages:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      address:
+                        type: string
+                        description: The address proving ownership; it must belong to the wallet.
+                      message:
+                        type: string
+                        description: The message being signed.
+                    required:
+                      - address
+                      - message
+                    description: '[UTXO only] BIP-322 messages to sign. When present, `recipients` must be empty.'
+                numBlocks:
+                  oneOf:
+                    - type: string
+                    - type: number
+                  description: '[BTC only] Number of blocks to target for confirmation; estimates the fee rate.'
+                feeRate:
+                  oneOf:
+                    - type: string
+                    - type: number
+                  description: Custom fee rate per kilobyte, in base units.
+                maxFeeRate:
+                  oneOf:
+                    - type: string
+                    - type: number
+                  description: '[BTC only] Upper bound on the fee rate per kilobyte, in base units.'
+                feeMultiplier:
+                  oneOf:
+                    - type: string
+                    - type: number
+                  description: Multiplier applied to the estimated fee rate.
+                minConfirms:
+                  oneOf:
+                    - type: string
+                    - type: number
+                  description: Minimum confirmations required for the unspents used.
+                enforceMinConfirmsForChange:
+                  oneOf:
+                    - type: boolean
+                    - type: string
+                  description: Whether `minConfirms` also applies to change inputs.
+                gasPrice:
+                  oneOf:
+                    - type: string
+                    - type: number
+                  description: '[EVM only] Custom gas price.'
+                gasLimit:
+                  oneOf:
+                    - type: string
+                    - type: number
+                  description: '[EVM only] Custom gas limit.'
+                targetWalletUnspents:
+                  type: number
+                  description: |-
+                    [UTXO only] Target count of wallet unspents for the change split, as a non-negative integer —
+                    not a list of ids. Mutually exclusive with `noSplitChange`.
+                minValue:
+                  oneOf:
+                    - type: string
+                    - type: number
+                  description: Minimum value of the unspents used.
+                maxValue:
+                  oneOf:
+                    - type: string
+                    - type: number
+                  description: Maximum value of the unspents used.
+                sequenceId:
+                  oneOf:
+                    - type: string
+                    - type: number
+                  description: '[EVM only] Nonce of the transaction.'
+                nonce:
+                  oneOf:
+                    - type: string
+                    - type: number
+                  description: Custom nonce; an alias of `sequenceId`.
+                noSplitChange:
+                  oneOf:
+                    - type: boolean
+                    - type: string
+                  description: |-
+                    [UTXO only] Do not split the change output. The legacy reader parses string forms too
+                    (`isTrue`), so a typed handler MUST accept both.
+                unspents:
+                  type: array
+                  items:
+                    type: string
+                    description: Ids of the unspents to use as inputs.
+                changeAddress:
+                  type: string
+                  description: Address that receives the change.
+                allowExternalChangeAddress:
+                  oneOf:
+                    - type: boolean
+                    - type: string
+                  description: Whether the change may go to an external address.
+                txFormat:
+                  type: string
+                  enum:
+                    - psbt
+                    - psbt-lite
+                    - legacy
+                  description: Format of the built transaction, for UTXO coins.
+                unifiedRecipientPreference:
+                  type: string
+                  description: '`shielded` or `transparent`, for shielded Zcash recipient addresses.'
+                instant:
+                  oneOf:
+                    - type: boolean
+                    - type: string
+                  description: |-
+                    Build an instant transaction, where the coin supports it. The value is whitelisted and
+                    forwarded to the coin layer without a type gate, so legacy string forms are accepted.
+                memo:
+                  oneOf:
+                    - type: string
+                    - type: object
+                      additionalProperties:
+                        type: string
+                  description: Memo of the transaction, where the coin supports one.
+                comment:
+                  type: string
+                  description: Comment stored with the transaction, where the coin supports it.
+                destinationChain:
+                  type: string
+                  description: Destination chain of a cross-chain transaction.
+                sourceChain:
+                  type: string
+                  description: Source chain of a cross-chain transaction.
+                addressType:
+                  type: string
+                  description: Address type of the outputs.
+                changeAddressType:
+                  oneOf:
+                    - type: string
+                    - type: array
+                      items:
+                        type: string
+                  description: |-
+                    Address type of the change output, or an ordered list of preferred types. The legacy
+                    change-splitting reader takes both forms.
+                startTime:
+                  oneOf:
+                    - type: string
+                    - type: number
+                  description: Start time of the transaction, for coins that use one.
+                consolidateId:
+                  type: string
+                  description: Id that groups the transactions built by the same consolidation request.
+                lastLedgerSequence:
+                  oneOf:
+                    - type: string
+                    - type: number
+                  description: '[XRP only] Last ledger sequence the transaction is valid for.'
+                ledgerSequenceDelta:
+                  oneOf:
+                    - type: string
+                    - type: number
+                  description: '[XRP only] Delta applied to the current ledger sequence.'
+                cpfpTxIds:
+                  type: array
+                  items:
+                    type: string
+                    description: Ids of the transactions to pay for, for a Child-Pays-For-Parent build.
+                cpfpFeeRate:
+                  oneOf:
+                    - type: string
+                    - type: number
+                  description: Fee rate of the Child-Pays-For-Parent build.
+                rbfTxIds:
+                  type: array
+                  items:
+                    type: string
+                    description: Ids of the transactions to replace, for a replace-by-fee build.
+                isReplaceableByFee:
+                  oneOf:
+                    - type: boolean
+                    - type: string
+                  description: Marks a replace-by-fee build.
+                maxFee:
+                  oneOf:
+                    - type: string
+                    - type: number
+                  description: Upper bound on the total fee.
+                validFromBlock:
+                  oneOf:
+                    - type: string
+                    - type: number
+                  description: First block the transaction is valid at.
+                validToBlock:
+                  oneOf:
+                    - type: string
+                    - type: number
+                  description: Last block the transaction is valid at.
+                messageKey:
+                  type: string
+                  description: '[XLM only] Message key of the account.'
+                nonParticipation:
+                  type: boolean
+                  description: '[Algo only] Marks a non-participation transaction.'
+                keyregTxBase64:
+                  type: string
+                  description: '[Algo only] Base64 of the key registration transaction.'
+                closeRemainderTo:
+                  type: string
+                  description: '[Algo only] Address the remainder closes to.'
+                stateProofKey:
+                  type: string
+                  description: '[Algo only] State proof key of the account.'
+                transferId:
+                  oneOf:
+                    - type: string
+                    - type: number
+                  description: |-
+                    [Casper only] Id of the transfer. A numeric identifier is accepted too; the controller
+                    stringifies it onto the receive address.
+                contractName:
+                  type: string
+                  description: '[Stacks only] Name of the contract to call.'
+                functionName:
+                  type: string
+                  description: '[Stacks only] Name of the function to call.'
+                enableTokens:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      address:
+                        type: string
+                        description: Address of the token, where the path needs it instead of the name.
+                      name:
+                        type: string
+                        description: Name of the token to enable, as represented in the BitGoJS statics package.
+                    required:
+                      - name
+                    description: |-
+                      Tokens to enable, each by name with an optional address — the object form the ERC-7984 and
+                      NEAR/SOL enablement paths read. Sent with `recipients` empty.
+                wrapParams:
+                  type: object
+                  description: |-
+                    [ERC-7984 only] Shield input for a `wrapApprove` build (`type: 'wrapApprove'`). Only
+                    `tokenName` and `amount` are read; the shield builder is their validator.
+                  properties:
+                    amount:
+                      oneOf:
+                        - type: string
+                        - type: number
+                      description: Amount to shield.
+                    tokenName:
+                      type: string
+                      description: Name of the token to shield.
+                unwrapParams:
+                  type: object
+                  description: |-
+                    [ERC-7984 only] Unshield input for an `unwrap` build (`type: 'unwrap'`). Same trust rules as
+                    `wrapParams`: only `tokenName` and `amount` are read, and the shield builder validates them.
+                  properties:
+                    amount:
+                      oneOf:
+                        - type: string
+                        - type: number
+                      description: Amount to unshield.
+                    tokenName:
+                      type: string
+                      description: Name of the token to unshield.
+                message:
+                  type: string
+                  description: A single BIP-322 message to sign, instead of the `messages` array.
+                fee:
+                  oneOf:
+                    - type: string
+                    - type: number
+                  description: Flat fee for the transaction, where the coin supports one.
+                eip1559:
+                  type: object
+                  description: '[EVM only] EIP-1559 fee structure: the max priority tip and the max total gas price.'
+                  properties:
+                    maxFeePerGas:
+                      allOf:
+                        - $ref: '#/components/schemas/NumberLike'
+                      description: Max total gasPrice for EIP1559 transactions. Only for ETH and ERC20 tokens.
+                    maxPriorityFeePerGas:
+                      allOf:
+                        - $ref: '#/components/schemas/NumberLike'
+                      description: Max priority tip price for EIP1559 transactions. Only for ETH and ERC20 tokens.
+                  required:
+                    - maxFeePerGas
+                    - maxPriorityFeePerGas
+                emergency:
+                  type: boolean
+                  description: '[Algo only] Decrease the delay of an offline transaction to execute it sooner.'
+                isTestTransaction:
+                  type: boolean
+                  description: '[Cardano only] Marks a test transaction.'
+                locktime:
+                  oneOf:
+                    - type: string
+                    - type: number
+                  description: '[AVAX only] Earliest time the transaction may execute, as unix seconds.'
+                maxChangeOutputs:
+                  type: number
+                  description: '[UTXO only] Maximum number of change outputs to create.'
+                previewPendingTxs:
+                  type: boolean
+                  description: Includes the pending transactions of the build in the result.
+                psbt:
+                  type: string
+                  description: Serialized PSBT transaction, when `txFormat` is `psbt` and the caller supplies one.
+                legacy:
+                  type: string
+                  description: Serialized transaction in the custom bitcoinjs-lib format, when `txFormat` is `legacy`.
+                qr:
+                  type: boolean
+                  description: Builds a QR-sweep transaction.
+                smallestChangeSplitSize:
+                  type: number
+                  description: '[UTXO only] Smallest change output to create, in base units.'
+                targetAvgChangeOutputSize:
+                  type: number
+                  description: '[UTXO only] Average change output size to target, in base units.'
+                idfVersion:
+                  oneOf:
+                    - type: string
+                    - type: number
+                  description: '[OFC only] Version of the IDR signed-transaction format.'
+                idfSignedTimestamp:
+                  type: string
+                  description: '[OFC only] Timestamp of the IDR signature, as an ISO date-time.'
+                idfUserId:
+                  type: string
+                  description: '[OFC only] User id the IDR signature belongs to.'
+                strategyAllowFallback:
+                  type: boolean
+                  description: '[SUI only] Whether the strategy may fall back to the default.'
+                functionArgs:
+                  type: array
+                  items:
+                    type: string
+                    description: '[Stacks only] Arguments of the contract call, as hex strings.'
+                goStakingRequestId:
+                  type: string
+                  description: '[GO only] Staking request the unstake refers to.'
+                defiParams:
+                  nullable: true
+                  type: object
+                  properties:
+                    actionType:
+                      type: string
+                      description: The DeFi action to take.
+                    amount:
+                      oneOf:
+                        - type: string
+                        - type: number
+                      description: Amount to move, in base units.
+                    vaultId:
+                      type: string
+                      description: Id of the DeFi vault.
+                  description: |-
+                    DeFi parameters. The build whitelist passes exactly these three fields through; no coin
+                    builder reads them on this route today. A null envelope is accepted and MUST be treated as
+                    absent: the whitelist's deep-path pick drops it, so the builder receives nothing either way.
+                includeDescriptors:
+                  type: boolean
+                  description: '[UTXO only] Includes input descriptors in the build result, for descriptor wallets.'
+                allowedInputScriptTypes:
+                  type: array
+                  items:
+                    type: string
+                    description: '[UTXO only] Restricts the inputs to these script types.'
+                bridgingParams:
+                  type: object
+                  description: |-
+                    [sBTC only] Cross-chain bridge parameters, keyed by bridge — today only `sbtc`, whose presence
+                    routes the build into the bridging pipeline. The details live inside the wrapper, and the
+                    amount is a decimal string.
+                  properties:
+                    sbtc:
+                      type: object
+                      description: sBTC peg-in parameters; required — the controller rejects a bridge-less envelope.
+                      properties:
+                        amount:
+                          type: string
+                          description: Amount of BTC to peg in, in satoshis, as a decimal string.
+                        lockTime:
+                          type: number
+                          description: Lock time for the peg-in; at least 1.
+                        maxFee:
+                          type: number
+                          description: Maximum fee allowed for the peg-in.
+                        stacksRecipient:
+                          type: string
+                          description: Stacks address that receives the minted sBTC.
+                      required:
+                        - amount
+                        - stacksRecipient
+                  required:
+                    - sbtc
+                timeBounds:
+                  type: object
+                  description: '[XLM only] Validity window of the transaction, as unix seconds; `0` means no bound.'
+                  properties:
+                    maxTime:
+                      $ref: '#/components/schemas/FlexibleNumber'
+                    minTime:
+                      $ref: '#/components/schemas/FlexibleNumber'
+                  required:
+                    - maxTime
+                    - minTime
+                timebounds:
+                  type: object
+                  description: '[XLM only] Alias of `timeBounds`.'
+                  properties:
+                    maxTime:
+                      $ref: '#/components/schemas/FlexibleNumber'
+                    minTime:
+                      $ref: '#/components/schemas/FlexibleNumber'
+                  required:
+                    - maxTime
+                    - minTime
+                trustlines:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      action:
+                        type: string
+                        enum:
+                          - add
+                          - remove
+                        description: Whether to add or remove the trustline.
+                      limit:
+                        oneOf:
+                          - type: string
+                          - type: number
+                        description: |-
+                          The amount to limit, in stroops. A removal sends the numeric `0` (a string `'0'` fails the
+                          builder's strict comparison); an addition accepts either form, and the builder enforces the
+                          `[0, maxTrustlineLimit]` range.
+                      token:
+                        type: string
+                        description: The token, in `txlm:CODE-ISSUER` form.
+                    description: '[XLM only] Trustlines to add or remove.'
+                trustlineAuths:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      authorize:
+                        type: boolean
+                        description: True to authorize the trustline, false to revoke it.
+                      token:
+                        type: string
+                        description: The token, in `txlm:CODE-ISSUER` form.
+                      trustor:
+                        type: string
+                        description: Stellar account ID whose trustline flags are being set.
+                    description: '[XLM only] Trustline flags to set on other accounts; the source must be the issuer.'
+                clawbacks:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      amount:
+                        oneOf:
+                          - type: string
+                          - type: number
+                        description: The amount to claw back, in stroops.
+                      from:
+                        type: string
+                        description: Stellar account ID holding the asset to claw back.
+                      token:
+                        type: string
+                        description: The asset, in `txlm:CODE-ISSUER` form.
+                    description: '[XLM only] Assets to claw back from other accounts.'
+                flags:
+                  type: object
+                  description: '[XLM only] Account auth flags to set.'
+                  properties:
+                    authClawbackEnabled:
+                      type: boolean
+                      description: Whether clawback is enabled.
+                    authRequired:
+                      type: boolean
+                      description: Whether a signer is required for the account.
+                    authRevocable:
+                      type: boolean
+                      description: Whether signatures can be revoked.
+                clearFlags:
+                  type: object
+                  description: '[XLM only] Account auth flags to clear.'
+                  properties:
+                    authClawbackEnabled:
+                      type: boolean
+                      description: Whether clawback is enabled.
+                    authRequired:
+                      type: boolean
+                      description: Whether a signer is required for the account.
+                    authRevocable:
+                      type: boolean
+                      description: Whether signatures can be revoked.
+                stakingParams:
+                  type: object
+                  description: |-
+                    Staking parameters, as the build controllers read them. Only the nested `stakingOptions`
+                    contract call is read on this route (the send path's tracking fields ride other fields
+                    there); other keys pass through.
+                  properties:
+                    stakingOptions:
+                      type: object
+                      description: |-
+                        [STX only] The stacking contract call, as the build controller reads it: the contract
+                        and function are verified, and the tuple arguments pass through to the builder.
+                      properties:
+                        contractAddress:
+                          type: string
+                          description: Address of the staking contract; the configured default when omitted.
+                        contractName:
+                          type: string
+                          description: Name of the staking contract.
+                        functionArgs:
+                          type: array
+                          items:
+                            title: JSON
+                            description: Arguments of the contract call, as typed tuples.
+                        functionName:
+                          type: string
+                          description: Name of the contract function to call.
+                        postConditionMode:
+                          nullable: true
+                          oneOf:
+                            - type: string
+                            - type: number
+                          description: |-
+                            Caller-driven post-condition mode. An explicit `null` is accepted too: the builder
+                            treats it as omitted and falls back to its default deny mode.
+                        postConditions:
+                          nullable: true
+                          type: array
+                          items:
+                            title: JSON
+                          description: |-
+                            Caller-driven post-conditions. An explicit `null` is accepted: the builder
+                            generates the staking post-condition instead.
+                      required:
+                        - contractName
+                        - functionArgs
+                        - functionName
+                stakingOptions:
+                  oneOf:
+                    - $ref: '#/components/schemas/CSPRStakingOptionsWP'
+                    - $ref: '#/components/schemas/BTCStakingOptions1'
+                    - $ref: '#/components/schemas/HBARStakingOptions'
+                    - $ref: '#/components/schemas/BuildAvaxpStakingOptions'
+                    - $ref: '#/components/schemas/STXStakingOptionsWP'
+                    - $ref: '#/components/schemas/FlrPDelegatorStakingOptions'
+                  description: |-
+                    Staking options, for the coins that support them. The FLRP delegator branch carries no BLS
+                    keys — only the validator shape does, and it decodes as the build-path AVAXP branch.
+                unstakingOptions:
+                  type: object
+                  description: Unstaking options, for the coins that support them.
+                  properties:
+                    from:
+                      type: string
+                      description: The account that originally staked the assets.
+                    receiver:
+                      type: string
+                      description: The account the assets were staked to.
+                    unstakeCpuQuantity:
+                      type: string
+                      description: The amount to unstake from CPU, with the asset symbol.
+                    unstakeNetQuantity:
+                      type: string
+                      description: The amount to unstake from Net, with the asset symbol.
+                refundOptions:
+                  type: object
+                  description: Refund options, for the coins that support them.
+                  properties:
+                    address:
+                      type: string
+                      description: The address the refund goes to.
+                hopParams:
+                  type: object
+                  description: '[Algo only] Hop-transaction parameters of an offline payment.'
+                  properties:
+                    gasPriceMax:
+                      allOf:
+                        - $ref: '#/components/schemas/FlexibleNumber'
+                      description: Maximum gas price the hop may use.
+                    paymentId:
+                      type: string
+                      description: Unique identifier of the hop transaction.
+                    userReqSig:
+                      type: string
+                      description: The user's signature of the hop request.
+                strategy:
+                  type: string
+                  description: '[SUI only] The strategy of the transaction, by name.'
+                delayMs:
+                  oneOf:
+                    - type: string
+                    - type: number
+                  description: Artificial delay before the build, for testing; in milliseconds.
+                tokenName:
+                  type: string
+                  description: Name of the token, as represented in the BitGoJS statics package.
+                senderAddress:
+                  type: string
+                  description: Address the built consolidation transaction is sent from, where the coin requires one.
+                reservation:
+                  type: object
+                  description: Reserves the unspents the build uses until this time.
+                  properties:
+                    expireTime:
+                      type: string
+                  required:
+                    - expireTime
+                recipients:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      address:
+                        type: string
+                        description: The address to send to.
+                      amount:
+                        oneOf:
+                          - type: string
+                          - type: number
+                        description: The amount to send, in base units, or `max`.
+                      data:
+                        type: string
+                        description: Data of the recipient, for coins that carry it.
+                      memo:
+                        oneOf:
+                          - type: string
+                          - type: object
+                            additionalProperties:
+                              type: string
+                        description: Memo of the recipient, where the coin supports one.
+                    description: The transaction recipients. Empty for CPFP and enable-token builds.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BuildTransactionResponse'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/PlatformError'
+                  - $ref: '#/components/schemas/InvalidWalletId'
+                  - $ref: '#/components/schemas/InvalidAddress1'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
         '403':
           description: Forbidden
           content:
@@ -63110,7 +63878,14 @@ paths:
   /api/v2/user/login:
     post:
       summary: Login
-      description: Creates a short-lived (1 hour) access token for use with the API. Requires a verified email address. BitGo doesn't recommend using this endpoint for scripting. Instead, use the SDK or the web UI to create long-lived access tokens. However, short-lived access tokens are the only access tokens with the "user_manage" scope that enables you to programmatically add users to your enterprise using the [Add User to Enterprise](/reference/v2enterpriseuseradd#/) endpoint.
+      description: |-
+        Creates a short-lived (1 hour) access token for use with the API. Requires a verified email address. BitGo doesn't recommend using this endpoint for scripting. Instead, use the SDK or the web UI to create long-lived access tokens. However, short-lived access tokens are the only access tokens with the "user_manage" scope that enables you to programmatically add users to your enterprise using the [Add User to Enterprise](/reference/v2enterpriseuseradd#/) endpoint.
+
+        Password logins send `email` + `password` (+ `otp`). The route is registered unchecked, so a
+        Google OAuth login may instead send only `id_token`: the request channel picks the OAuth client
+        (web, a native mobile app, or the browser extension for an allow-listed `chrome-extension://`
+        Origin) and the token's `aud` must equal that client's ID. An extension login returns the
+        restricted extension profile scopes with a 2 h token and no refresh token.
       operationId: v2.user.login
       tags:
         - User
@@ -63522,7 +64297,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Wallet'
+                $ref: '#/components/schemas/Wallet1'
         '400':
           description: Bad Request
           content:
@@ -64844,6 +65619,451 @@ paths:
               schema:
                 type: object
                 properties: {}
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/PlatformError'
+                  - $ref: '#/components/schemas/InvalidWalletId'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /api/v2/wallet/{walletId}/reservedunspents:
+    delete:
+      summary: Release unspent reservation
+      description: |-
+        Releases the reservations of the given unspents, or of every active reservation of the wallet when the
+        controller bypasses the id check (the public route always requires at least one id).
+
+        caller is answered with a 403 before anything is released
+        `MissingParams` — consequence: the query keeps the parameter required
+        400 and releases nothing — consequence: the release is all-or-nothing
+        codec follows the controller
+      operationId: v2.wallet.reservedunspent.delete
+      tags:
+        - Wallet
+      x-internal: false
+      parameters:
+        - name: id
+          description: Ids of the unspents to release, in the form `<txid>:<index>`.
+          in: query
+          required: true
+          schema:
+            oneOf:
+              - type: string
+              - type: array
+                items:
+                  type: string
+        - name: walletId
+          description: The id of the wallet.
+          in: path
+          required: true
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/WalletIdNonEmptyString'
+            example: 59cd72485007a239fb00282ed480da1f
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  unspents:
+                    type: array
+                    items:
+                      type: object
+                      description: A reserved unspent as the reservation endpoints serialise it, with public ids.
+                      properties:
+                        id:
+                          type: string
+                          description: Id of the unspent, in the form `<txid>:<index>`.
+                        expireTime:
+                          type: string
+                          description: Time the reservation expires, as an ISO date-time.
+                        walletId:
+                          type: string
+                          description: Public id of the wallet the unspent belongs to.
+                        userId:
+                          type: string
+                          description: Public id of the user that made the reservation.
+                        type:
+                          type: string
+                          description: The kind of reservation.
+                        inscriptionIds:
+                          type: array
+                          items:
+                            type: string
+                            description: Ids of the inscriptions the unspent holds, when it holds any.
+                        createdTime:
+                          type: string
+                          description: Time the reservation was created, as an ISO date-time.
+                      required:
+                        - id
+                        - expireTime
+                required:
+                  - unspents
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/PlatformError'
+                  - $ref: '#/components/schemas/InvalidWalletId'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+    get:
+      summary: List unspent reservation
+      description: |-
+        Lists the active reservations of a wallet, with optional expiry filters, a type filter and cursor
+        pagination.
+
+        a 403 before any reservation is read
+        malformed cursor with a 400 — consequence: only a `nextBatchPrevId` from a previous page is a valid
+        value
+        date fields stay plain strings in the codec and the controller parses them
+        500 — consequence: callers MUST paginate until `nextBatchPrevId` is absent
+        accepts the empty string next to the reservation types
+        codec follows the controller
+      operationId: v2.wallet.reservedunspent.list
+      tags:
+        - Wallet
+      x-internal: false
+      parameters:
+        - name: prevId
+          description: Return the next batch of results, based on the `nextBatchPrevId` value from the previous batch.
+          in: query
+          schema:
+            type: string
+        - name: limit
+          description: Maximum number of results to return.
+          in: query
+          schema:
+            type: string
+        - name: expireTimeGt
+          description: Returns reserved unspents with an `expireTime` greater than this value.
+          in: query
+          schema:
+            type: string
+        - name: expireTimeLte
+          description: Returns reserved unspents with an `expireTime` less than or equal to this value.
+          in: query
+          schema:
+            type: string
+        - name: expireTime
+          description: Returns reserved unspents with an `expireTime` equal to this value. If `never`, returns unspents without expiration dates.
+          in: query
+          schema:
+            type: string
+        - name: type
+          description: Returns reserved unspents of this reservation type. An empty value means no filter.
+          in: query
+          schema:
+            oneOf:
+              - $ref: '#/components/schemas/UserReservedUnspentType'
+              - type: string
+                enum:
+                  - ''
+        - name: walletId
+          description: The id of the wallet.
+          in: path
+          required: true
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/WalletIdNonEmptyString'
+            example: 59cd72485007a239fb00282ed480da1f
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  unspents:
+                    type: array
+                    items:
+                      type: object
+                      description: A reserved unspent as the reservation endpoints serialise it, with public ids.
+                      properties:
+                        id:
+                          type: string
+                          description: Id of the unspent, in the form `<txid>:<index>`.
+                        expireTime:
+                          type: string
+                          description: Time the reservation expires, as an ISO date-time.
+                        walletId:
+                          type: string
+                          description: Public id of the wallet the unspent belongs to.
+                        userId:
+                          type: string
+                          description: Public id of the user that made the reservation.
+                        type:
+                          type: string
+                          description: The kind of reservation.
+                        inscriptionIds:
+                          type: array
+                          items:
+                            type: string
+                            description: Ids of the inscriptions the unspent holds, when it holds any.
+                        createdTime:
+                          type: string
+                          description: Time the reservation was created, as an ISO date-time.
+                      required:
+                        - id
+                        - expireTime
+                  nextBatchPrevId:
+                    type: string
+                required:
+                  - unspents
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/PlatformError'
+                  - $ref: '#/components/schemas/InvalidWalletId'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+    post:
+      summary: Make unspent reservation
+      description: |-
+        Marks the unspents of a UTXO wallet as reserved, so they cannot be used in transactions until the
+        reservation expires or is released.
+
+        caller is answered with a 403 before a reservation is written
+        codec follows the controller
+        the gate — consequence: the codec is not looser than it (at least one unspent id, and only the
+        reservation types `ordinal` and `inscription`)
+        them — consequence: the controller answers a mismatch with a 400
+        consequence: reserving unknown unspents fails with a 400
+        including the `InvalidWalletId` the wallet lookup throws with the wallet id in `context.id`
+        (getWallets.ts:34) and the gate's schema violations — a generated oneOf with the named sibling
+        would double-match the named body and reject it
+      operationId: v2.wallet.reservedunspent.add
+      tags:
+        - Wallet
+      x-internal: false
+      parameters:
+        - name: walletId
+          description: The id of the wallet whose unspents to reserve.
+          in: path
+          required: true
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/WalletIdNonEmptyString'
+            example: 59cd72485007a239fb00282ed480da1f
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: |-
+                Make unspent reservation request body
+
+                Marks the unspents of a UTXO wallet as reserved, so they cannot be used in transactions until the
+                reservation expires or is released.
+              properties:
+                unspentIds:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: string
+                    description: Ids of the unspents to reserve, in the form `<txid>:<index>`.
+                expireTime:
+                  type: string
+                  description: Time when the reservation expires. An ISO date-time, or `never` for no expiry.
+                type:
+                  type: string
+                  enum:
+                    - ordinal
+                    - inscription
+                  description: The kind of reservation to make.
+                inscriptionIds:
+                  type: array
+                  items:
+                    type: string
+                    description: Ids of the inscriptions the reserved unspents hold, for an `inscription` reservation.
+                    pattern: ^[a-f\d]{64}i\d+$
+                    example: 003f688cc349f1fca8ac5ffa21671ca911b6ef351085c60733ed8c2ebf162cb8i2
+              required:
+                - unspentIds
+                - expireTime
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservedUnspentAddResponse'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+    put:
+      summary: Modify unspent reservation
+      description: |-
+        Changes the expiry of existing reservations. All the listed unspents must already hold active
+        reservations; the modification is all-or-nothing.
+
+        caller is answered with a 403 before anything is modified
+        partial match with a 400 and changes nothing — consequence: the modification is all-or-nothing
+        present but its only field is optional
+        400 — consequence: modifying unspents of other coins fails
+        `changes` — consequence: the codec adds the non-empty id refinement of the enforced gate
+      operationId: v2.wallet.reservedunspent.put
+      tags:
+        - Wallet
+      x-internal: false
+      parameters:
+        - name: walletId
+          description: The id of the wallet.
+          in: path
+          required: true
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/WalletIdNonEmptyString'
+            example: 59cd72485007a239fb00282ed480da1f
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: |-
+                Modify unspent reservation request body
+
+                Changes the expiry of existing reservations. All the listed unspents must already be reserved; the
+                modification is all-or-nothing.
+              properties:
+                unspentIds:
+                  type: array
+                  items:
+                    type: string
+                    description: Ids of the reserved unspents to modify, in the form `<txid>:<index>`. At least one.
+                changes:
+                  type: object
+                  description: The changes to apply to the reservations.
+                  properties:
+                    expireTime:
+                      type: string
+                      description: Time when the reservations expire. An ISO date-time, or `never` for no expiry.
+              required:
+                - unspentIds
+                - changes
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  unspents:
+                    type: array
+                    items:
+                      type: object
+                      description: A reserved unspent as the reservation endpoints serialise it, with public ids.
+                      properties:
+                        id:
+                          type: string
+                          description: Id of the unspent, in the form `<txid>:<index>`.
+                        expireTime:
+                          type: string
+                          description: Time the reservation expires, as an ISO date-time.
+                        walletId:
+                          type: string
+                          description: Public id of the wallet the unspent belongs to.
+                        userId:
+                          type: string
+                          description: Public id of the user that made the reservation.
+                        type:
+                          type: string
+                          description: The kind of reservation.
+                        inscriptionIds:
+                          type: array
+                          items:
+                            type: string
+                            description: Ids of the inscriptions the unspent holds, when it holds any.
+                        createdTime:
+                          type: string
+                          description: Time the reservation was created, as an ISO date-time.
+                      required:
+                        - id
+                        - expireTime
+                required:
+                  - unspents
         '400':
           description: Bad Request
           content:
@@ -73177,7 +74397,7 @@ components:
           - minute
           - hour
           - day
-    Limit1:
+    Limit:
       name: limit
       in: query
       description: |
@@ -73327,23 +74547,6 @@ components:
         description: A cryptocurrency or token ticker symbol.
         type: string
         example: eth
-    destinationTag:
-      name: destinationTag
-      required: false
-      in: query
-      schema:
-        type: string
-      description: |
-        Required when sending to a BitGo wallet.
-    limit:
-      name: limit
-      in: query
-      schema:
-        type: integer
-        minimum: 1
-        maximum: 500
-        default: 25
-      description: Maximum number of results to return.  If the result set is truncated, use the `nextBatchPrevId` value to get the next batch.
     pathAccountId:
       name: accountId
       in: path
@@ -80889,6 +82092,41 @@ components:
               type: string
             validatorAddress:
               type: string
+    BuildAvaxpStakingOptions:
+      title: BuildAvaxpStakingOptions
+      type: object
+      description: |-
+        AVAXP validator staking options on the build path. The same wire shape as the shared
+        `AVAXPStakingOptions`, but the base-unit amount keeps its exact string form: large stakes
+        exceed `Number.MAX_SAFE_INTEGER`, and the build path feeds the amount straight to the builder.
+      properties:
+        nodeID:
+          type: string
+          description: Avalanche NodeID (e.g. `NodeID-…`).
+        blsPublicKey:
+          type: string
+          description: BLS public key hex.
+        blsSignature:
+          type: string
+          description: BLS signature hex.
+        amount:
+          allOf:
+            - $ref: '#/components/schemas/FlexibleNumber'
+          description: Stake amount in nAVAX (base units); a string stays a string through the decode.
+        durationSeconds:
+          allOf:
+            - $ref: '#/components/schemas/FlexibleNumber'
+          description: Validator period duration in seconds.
+        delegationFeeRate:
+          allOf:
+            - $ref: '#/components/schemas/FlexibleNumber'
+          description: Delegation fee rate percentage (e.g. 100 = 1%). Defaults at build time when omitted.
+      required:
+        - nodeID
+        - blsPublicKey
+        - blsSignature
+        - amount
+        - durationSeconds
     BuildDelegationsResponse:
       title: BuildDelegationsResponse
       type: object
@@ -80911,242 +82149,6 @@ components:
       required:
         - transactions
         - errors
-    BuildParams:
-      type: object
-      properties:
-        type:
-          type: string
-          description: |
-            Required for transactions from MPC wallets. "acceleration" speeds up transactions with a certain nonce by adjusting the gas setting. "accountSet" is for XRP AccountSet transactions. "consolidate" combines multiple UTXO inputs into fewer outputs. "enabletoken" is for SOL. "fanout" splits UTXO inputs into many smaller outputs (UTXO coins only). "stakingLock" and "stakingUnlock" are for Stacks delegations. "transfer" is for native-asset transfers. "trustline" is for Stellar trustline transactions. Possible types include: [acceleration, accountSet, consolidate, enabletoken, fanout, stakingLock, stakingUnlock, transfer, transfertoken, trustline]
-
-            For AVAX, possible types include: `addValidator`, `export`, and `import`.
-
-            For XRP, possible types include: `payment` and `accountSet`. The default is `payment`.
-
-            For STX, type is required.
-        consolidationMode:
-          description: Optional SOL consolidation mode; omitted values preserve legacy multi-asset behavior.
-          type: string
-          enum:
-            - single-asset
-            - legacy-multi-asset
-        messages:
-          description: '[UTXO only] An array of messages that you sign with the wallet keys using the BIP322 format. If passed, the `recipients` array must be empty.'
-          type: array
-          items:
-            type: object
-            properties:
-              address:
-                type: string
-                description: The address for which you're proving ownership. This address must belong to the wallet.
-              message:
-                type: string
-                description: Message that is being signed.
-                example: BIP322 test message.
-        numBlocks:
-          type: integer
-          description: |
-            (BTC only) The number of blocks required to confirm a transaction. You can use `numBlocks` to estimate the fee rate by targeting confirmation within a given number of blocks. If both `feeRate` and `numBlocks` are absent, the transaction defaults to 2 blocks for confirmation.
-
-            Note: The `maxFeeRate` limits the fee rate generated by `numBlocks`.
-          minimum: 2
-          maximum: 1000
-        feeRate:
-          allOf:
-            - $ref: '#/components/schemas/IntegerOrString'
-            - example: 10000
-          description: |
-            Custom fee rate (in base units) per kilobyte (or virtual kilobyte). For example, satoshis per kvByte.
-
-            If the `feeRate` is less than the minimum required network fee, then the minimum fee applies. For example, 1000 sat/kvByte, a flat 1000 microAlgos, or a flat 10 drops of xrp. For XRP, the actual fee is usually 4.5 times the open ledger fee.
-
-            Note: The `feeRate` overrides the `maxFeeRate` and `minFeeRate`.
-        maxFeeRate:
-          allOf:
-            - $ref: '#/components/schemas/IntegerOrIntegerString'
-            - example: 20000
-          description: |
-            (BTC only) The maximum fee rate (in base units) per kilobyte (or virtual kilobyte). For example, satoshis per kvByte. The `maxFeeRate` limits the fee rate generated by both `feeMultiplier` and `numBlocks`.
-
-            Note: The `feeRate` overrides the `maxFeeRate`.
-        feeMultiplier:
-          allOf:
-            - $ref: '#/components/schemas/NumberOrString'
-            - example: 1.5
-          description: |
-            (UTXO only) Custom multiplier to the `feeRate`. The resulting fee rate is limited by the `maxFeeRate`. For replace-by-fee (RBF) transactions (that include `rbfTxIds`), the `feeMultiplier` must be greater than 1, since it's an absolute fee multiplier to the transaction being replaced.
-
-            Note: The `maxFeeRate` limits the fee rate generated by `feeMultiplier`.
-        minConfirms:
-          type: integer
-          description: |
-            The unspent selection for the transaction will only consider unspents with at least this many confirmations to be used as inputs. Does not apply to change outputs unless used in combination with `enforceMinConfirmsForChange`.
-        enforceMinConfirmsForChange:
-          type: boolean
-          description: When set to true, will enforce minConfirms for change outputs. Defaults to false.
-          default: false
-        gasPrice:
-          allOf:
-            - $ref: '#/components/schemas/IntegerOrIntegerString'
-          description: Custom gas price to be used for sending the transaction. Only for ETH and ERC20 tokens.
-        eip1559:
-          properties:
-            maxPriorityFeePerGas:
-              allOf:
-                - $ref: '#/components/schemas/IntegerOrIntegerString'
-                - maximum: 100000000000
-              description: Max priority tip price for EIP1559 transactions. Only for ETH and ERC20 tokens.
-            maxFeePerGas:
-              allOf:
-                - $ref: '#/components/schemas/IntegerOrIntegerString'
-              description: Max total gasPrice for EIP1559 transactions. Only for ETH and ERC20 tokens.
-        gasLimit:
-          allOf:
-            - $ref: '#/components/schemas/IntegerOrIntegerString'
-          description: Custom gas limit to be used for sending the transaction. Only for ETH and ERC20 tokens.
-        targetWalletUnspents:
-          type: integer
-          description: |
-            Specifies the minimum count of good-sized unspents to maintain in the wallet. Change splitting ceases when the
-            wallet has `targetWalletUnspents` good-sized unspents.
-
-            **Note**: Wallets that continuously send a high count of transactions will automatically split large change amounts
-            into multiple good-sized change outputs while they have fewer than `targetWalletUnspents` good-sized unspents in
-            their unspent pool. Breaking up large unspents helps to reduce the amount of unconfirmed funds in flight in future
-            transactions, and helps to avoid long chains of unconfirmed transactions. This is especially useful for newly
-            funded wallets or recently refilled send-only wallets.
-          default: 1000
-        minValue:
-          allOf:
-            - $ref: '#/components/schemas/IntegerOrIntegerString'
-          description: Ignore unspents smaller than this amount of base units (e.g. satoshis). For doge, only string is allowed.
-        maxValue:
-          allOf:
-            - $ref: '#/components/schemas/IntegerOrIntegerString'
-          description: Ignore unspents larger than this amount of base units (e.g. satoshis). For doge, only string is allowed.
-        sequenceId:
-          type: string
-          description: |
-            A `sequenceId` is a unique and arbitrary wallet identifier applied to transfers and transactions at creation. It is optional but highly recommended. With a `sequenceId` you can easily reference transfers and transactions&mdash;for example, to safely retry sending. Because the system only confirms one send request per `sequenceId` (and fails all subsequent attempts), you can retry sending without the risk of double spending. The `sequenceId` is only visible to users on the wallet and is not shared publicly.
-        nonce:
-          allOf:
-            - $ref: '#/components/schemas/IntegerString'
-          description: |
-            (DOT only) A nonce ID is a number used to protect private communications by preventing replay attacks.
-            This is an advanced option where users can manually input a new nonce value
-            in order to correct or fill in a missing nonce ID value.
-        noSplitChange:
-          type: boolean
-          description: |
-            Set `true` to disable automatic change splitting.
-
-            Also see: `targetWalletUnspents`
-          default: false
-        unspents:
-          type: array
-          items:
-            example: 12b147dd8b4f73c01f72bdbf5b589eea614f3de609ffdbdac84852d6505cf8a3:1
-            type: string
-          description: |
-            Used to explicitly specify the unspents to be used in the input set in the transaction. Each unspent should be in the form `prevTxId:nOutput`.
-        changeAddress:
-          allOf:
-            - $ref: '#/components/schemas/AddressString3'
-          description: Specifies a custom destination address for the transaction's change output(s)
-        txFormat:
-          $ref: '#/components/schemas/UtxoTransactionFormat'
-        unifiedRecipientPreference:
-          type: string
-          description: '[UTXO ZEC/TZEC only] How a Unified Address (ZIP-316) recipient is handled when building the transaction. `shielded` sends to the shielded receiver, keeping the recipient and amount private on-chain. `transparent` sends to the transparent receiver like a regular ZEC transfer.'
-          enum:
-            - shielded
-            - transparent
-          example: shielded
-        instant:
-          type: boolean
-          description: (DASH only) Specifies whether or not to use Dash's "InstantSend" feature when sending a transaction.
-        memo:
-          type: object
-          properties:
-            type:
-              type: string
-            value:
-              type: string
-          description: |
-            Extra transaction information for CSPR, EOS, HBAR, RUNE, STX, TON, XLM, and XRP. Required for XLM transactions.
-
-            Note: For XRP this is the destination tag (DT), for CSPR this is the transfer ID and for ALGO this is the message field.
-        comment:
-          type: string
-          description: |
-            Optional metadata (only persisted in BitGo) to be applied to the transaction. Use this to add transaction-specific information such as the transaction's purpose or another identifier that you want to reference later. The value is shown in the UI in the transfer listing page.
-          maxLength: 256
-        destinationChain:
-          type: string
-          description: (AVAXC and AVAXP only) Destination chain for an AVAX import/export transaction. One of [P, C].
-        sourceChain:
-          type: string
-          description: (AVAXC and AVAXP only) Source chain for an AVAX import/export transaction. One of [P, C].
-        addressType:
-          type: string
-          deprecated: true
-          description: |-
-            DEPRECATED - use `changeAddressType`.
-            The type of address to create for change. One of `p2sh`, `p2shP2wsh`, `p2wsh`, or `p2tr`.
-        changeAddressType:
-          anyOf:
-            - $ref: '#/components/schemas/AddressType1'
-            - $ref: '#/components/schemas/ChangeAddressTypes'
-          description: The address type for the change address. One of `p2sh`, `p2shP2wsh`, `p2wsh`, `p2tr` or `p2trMusig2`.
-        startTime:
-          type: string
-          description: Unix timestamp in seconds.nanoseconds format, denoting the start of the validity window. Only for HBAR transactions.
-          example: 1714067129.1020603
-        consolidateId:
-          allOf:
-            - $ref: '#/components/schemas/Id'
-          description: (ALGO/TEZOS only) Consolidation ID of this consolidation transaction.
-        lastLedgerSequence:
-          type: integer
-          description: (XRP only) Absolute max ledger the transaction should be accepted in, whereafter it will be rejected
-        ledgerSequenceDelta:
-          type: integer
-          description: (XRP only) Relative ledger height (in relation to the current ledger) that the transaction should be accepted in, whereafter it will be rejected
-        rbfTxIds:
-          type: array
-          items:
-            type: string
-          description: The list of transactions to accelerate using Replace-By-Fee (RBF) for UTXO coins (currently accelerating only one tx is supported).
-        isReplaceableByFee:
-          type: boolean
-          description: It is used to mark an UTXO transaction eligible for Replace-By-Fee (RBF) later.
-        validFromBlock:
-          type: integer
-          description: Optional block this transaction is valid from
-        validToBlock:
-          type: integer
-          description: Optional block this transaction is valid until
-        trustlines:
-          type: array
-          items:
-            $ref: '#/components/schemas/Trustline'
-          description: List of trustlines to manage on the account. Available for Stellar.
-        stakingOptions:
-          anyOf:
-            - $ref: '#/components/schemas/CSPRStakingOptions'
-            - $ref: '#/components/schemas/STXStakingOptions'
-          description: Required object for staking. Only for CSPR and STX.
-        messageKey:
-          type: string
-          description: Optional parameter that takes a hexadecimal value to set `messagekey` for an XRP `accountSet` transaction. Recipients field should be empty when `messageKey` is set.
-        reservation:
-          type: object
-          properties:
-            expireTime:
-              type: string
-              format: date-time
-              description: Required. The time that the unspent reservations should expire.
-          description: Optional parameter for UTXO coins to automatically reserve the unspents that are used in the build. Useful for Cold wallets. If using, must set expireTime.
     BuildTokenApprovalResponse:
       title: BuildTokenApprovalResponse
       type: object
@@ -81204,6 +82206,39 @@ components:
         - nextContractSequenceId
         - coin
         - walletId
+    BuildTransactionResponse:
+      title: BuildTransactionResponse
+      allOf:
+        - type: object
+          properties:
+            coin:
+              type: string
+              description: Name of the coin the transaction was built on; the token's chain when it is a token.
+            token:
+              type: string
+              description: Name of the token the transaction was built on, for token builds.
+            keyDerivationPath:
+              type: string
+              description: Derivation path of the wallet's user key.
+            txHex:
+              type: string
+              description: Hex of the unsigned transaction, for UTXO and EVM builds.
+            txid:
+              type: string
+              description: Id of the built transaction, where the coin assigns one on build.
+            halfSigned:
+              type: object
+              additionalProperties: {}
+              description: Half-signed transaction, for coins that produce one on build.
+          required:
+            - coin
+        - type: object
+          additionalProperties: {}
+      description: |-
+        Build transaction response
+
+        The built transaction. The fields depend on the coin family; the shape below is the stable core the
+        controller always produces, and everything else passes through.
     BulkPolicyRuleAction:
       title: BulkPolicyRuleAction
       type: object
@@ -81861,18 +82896,6 @@ components:
           properties:
             validatorAddress:
               type: string
-    CSPRStakingOptions:
-      title: CSPR
-      type: object
-      properties:
-        amount:
-          allOf:
-            - $ref: '#/components/schemas/IntegerOrIntegerString'
-          description: Required for CSPR. String representation of the amount to stake or unstake in base units (motes).
-        validator:
-          allOf:
-            - $ref: '#/components/schemas/AddressString3'
-          description: Required for CSPR. The validator address used to delegate or undelegate.
     CSPRStakingOptionsWP:
       title: CSPRStakingOptionsWP
       type: object
@@ -82433,6 +83456,19 @@ components:
         - fa-lock
         - provisional-fa-lock
       description: CIP-0127 `lock-kind` values.
+    CantonGovernanceLockKind2:
+      title: Canton Governance Lock Kind
+      type: string
+      enum:
+        - sv-lock
+        - fa-lock
+        - provisional-fa-lock
+      description: |-
+        Governance lock kind for Canton CIP-0127 governance locks.
+
+        Identifies whether the locked Canton Coin (CC) backs a Super Validator (SV)
+        rights owner (`sv-lock`), a Featured App provider (`fa-lock`), or a
+        provisional Featured App provider (`provisional-fa-lock`).
     CantonGovernanceLockMemoToken:
       title: CantonGovernanceLockMemoToken
       type: string
@@ -82529,6 +83565,18 @@ components:
             - unlockAmount
         - $ref: '#/components/schemas/BaseIntent'
         - $ref: '#/components/schemas/CantonGovernanceLockNoProtocolMemo'
+    CantonGovernanceLockStatus:
+      title: Canton Governance Lock Status
+      type: string
+      enum:
+        - locked
+        - vesting
+      description: |-
+        Lifecycle status of a Canton CIP-0127 governance lock.
+
+        `locked` represents an active full lock (`GLS_FullLock`). `vesting` represents
+        an unlocked position linearly vesting toward its expiry (`GLS_VestingLock`).
+        Expired vesting locks drop out automatically and become spendable.
     CantonGovernanceLockTarget:
       title: CantonGovernanceLockTarget
       oneOf:
@@ -83076,11 +84124,6 @@ components:
           type: string
       required:
         - adminSignature
-    ChangeAddressTypes:
-      type: array
-      items:
-        $ref: '#/components/schemas/AddressType1'
-      description: The address types for the change address. Order by preference and BitGo uses the first available. Any subset of `p2sh`, `p2shP2wsh`, `p2wsh`, `p2tr` or `p2trMusig2`.
     ChangeAddressTypes1:
       title: ChangeAddressTypes
       type: array
@@ -89485,6 +90528,14 @@ components:
           type: string
         flushForwarderTokens:
           type: boolean
+        forwarderAddress:
+          type: string
+        erc3643ParentAddress:
+          type: string
+        erc3643OperationId:
+          type: string
+        erc3643FlushAttemptId:
+          type: string
         gas:
           type: number
         gasPrice:
@@ -90785,6 +91836,12 @@ components:
           required:
             - name
         - $ref: '#/components/schemas/ActiveDateRange'
+    FlexibleNumber:
+      title: FlexibleNumber
+      oneOf:
+        - type: string
+        - type: number
+      description: A string or a number, the two wire forms a flexible parameter accepts.
     FlrPDelegationProperties:
       title: FLRP Delegation Properties
       allOf:
@@ -90812,6 +91869,40 @@ components:
             rewardAddress:
               type: string
               description: C-Chain address where rewards are sent.
+    FlrPDelegatorStakingOptions:
+      title: FlrPDelegatorStakingOptions
+      type: object
+      description: |-
+        FLRP add-permissionless-delegator staking options.
+
+        The delegator shape carries no BLS keys — only the validator shape does, and the validator
+        payload (with `blsPublicKey`/`blsSignature`) decodes as `AVAXPStakingOptions`.
+      properties:
+        nodeID:
+          type: string
+          description: FLRP NodeID (e.g. `NodeID-…`).
+        amount:
+          oneOf:
+            - type: string
+            - type: number
+          description: |-
+            Stake amount in base units. A string stays a string through the decode — large amounts
+            exceed `Number.MAX_SAFE_INTEGER` and the controller's `Amount` reads the exact decimal.
+        durationSeconds:
+          allOf:
+            - $ref: '#/components/schemas/NumberLike'
+          description: Delegator period duration in seconds, as the controller's `Number` read takes.
+        rewardAddress:
+          nullable: true
+          type: string
+          description: |-
+            Reward address that receives the delegation rewards. An explicit `null` selects the
+            wallet's saved address, same as omission: the controller reads it with a falsy
+            fallback (`rewardAddress || coinSpecific.rewardAddress`).
+      required:
+        - nodeID
+        - amount
+        - durationSeconds
     FlrPStakingDelegation:
       title: FLRP Staking Delegation
       allOf:
@@ -93218,10 +94309,21 @@ components:
                 type: string
                 description: Human-readable name of the base asset
                 example: USD1
+              mintEnabled:
+                type: boolean
+                description: Whether minting is currently enabled for this token. False when all mint execution plans are paused.
+                example: true
+              burnEnabled:
+                type: boolean
+                description: Whether burning/redeeming is currently enabled for this token. False when all burn execution plans are paused.
+                example: true
             required:
               - token
               - assets
-            description: Array of chain-agnostic token summaries supported by the enterprise
+            description: |-
+              Array of chain-agnostic token summaries eligible for the enterprise.
+               When a direction's execution plans are paused at runtime, the token stays listed here with
+               `mintEnabled: false` and/or `burnEnabled: false`; clients should disable paused CTAs.
         ineligibleTokens:
           type: array
           items:
@@ -93306,13 +94408,21 @@ components:
                 type: string
                 description: Human-readable name of the base asset
                 example: USD1
+              mintEnabled:
+                type: boolean
+                description: Whether minting is currently enabled for this token. False when all mint execution plans are paused.
+                example: true
+              burnEnabled:
+                type: boolean
+                description: Whether burning/redeeming is currently enabled for this token. False when all burn execution plans are paused.
+                example: true
             required:
               - token
               - assets
             description: |-
-              Tokens this enterprise can see but may not mint or burn, as full summaries. They are not
-               in `tokens`, so every entry there stays actionable. Mint and burn orders for these tokens
-               are rejected. Absent when there are none.
+              Tokens this enterprise can see but is ineligible to mint or burn (e.g. country/jurisdiction
+               policy), as full summaries. Mint and burn orders for these tokens are rejected. Absent when
+               there are none.
       required:
         - tokens
     GetTokenConstantsResponse:
@@ -101471,21 +102581,6 @@ components:
       required:
         - bandwidthSun
         - energySun
-    MemoObject:
-      type: object
-      properties:
-        type:
-          type: string
-        value:
-          type: string
-      description: |
-        Extra transaction information for CSPR, EOS, HBAR, RUNE, STX, TON, XLM, and XRP. Required for XLM transactions.
-
-        Note: For XRP this is the destination tag (DT), for CSPR this is the transfer ID and for ALGO this is the message field.
-    MemoString:
-      type: string
-      maxLength: 100
-      description: A memo for this specific transaction. This format is only available for Stacks.
     MessageIntent:
       title: MessageIntent
       type: object
@@ -102398,16 +103493,6 @@ components:
     NonNegativeBigAmount:
       title: NonNegativeBigAmount
       type: string
-    NonParticipationTransactionBuildRequest:
-      title: Non participation transaction
-      allOf:
-        - $ref: '#/components/schemas/BuildParams'
-        - type: object
-          properties:
-            nonParticipation:
-              type: boolean
-          required:
-            - nonParticipation
     NonWhitelistedAddressValue:
       title: Not whitelisted
       type: object
@@ -102571,12 +103656,6 @@ components:
     NumberLike:
       title: NumberLike
       type: number
-    NumberOrString:
-      oneOf:
-        - type: string
-          pattern: ^-?[\d\.]+$
-          example: '1.5'
-        - type: number
     OAuthAccessToken:
       title: OAuthAccessToken
       type: object
@@ -105598,18 +106677,6 @@ components:
                   $ref: '#/components/schemas/Id'
           required:
             - context
-    PlatformInvalidWalletId:
-      title: Invalid wallet id
-      allOf:
-        - $ref: '#/components/schemas/PlatformInvalidId'
-        - properties:
-            name:
-              type: string
-              description: Error code
-              enum:
-                - InvalidWalletId
-          required:
-            - name
     PlatformMultisigTypeVersion:
       type: string
       enum:
@@ -107509,12 +108576,6 @@ components:
         data:
           type: string
           description: Optional staking data (ABI format).
-    RecipientAmount:
-      oneOf:
-        - type: string
-          pattern: ^(-?\d+|max|invoice)$
-          example: '2000000'
-        - type: integer
     RecipientEntry:
       title: RecipientEntry
       type: object
@@ -108450,7 +109511,7 @@ components:
                   - info
                   - state
                   - scope
-        - $ref: '#/components/schemas/Wallet'
+        - $ref: '#/components/schemas/Wallet1'
       description: |-
         The wallet as the remove-user response serialises it. Both the immediate 200 and the approval 202 go
         through the same wallet builder with an administrator caller, which attaches the wallet's pending
@@ -109176,26 +110237,6 @@ components:
         - name
         - status
       title: Requirement
-    ReservedUnspent:
-      type: object
-      description: a ReservedUnspent object
-      properties:
-        id:
-          type: string
-          description: The id of the unspent in the form <txid>:<tx_index>
-          example: 003f688cc349f1fca8ac5ffa21671ca911b6ef351085c60733ed8c2ebf162cb8:2
-        walletId:
-          $ref: '#/components/schemas/Id'
-        expireTime:
-          type: string
-          format: date-time
-        userId:
-          $ref: '#/components/schemas/Id'
-      required:
-        - id
-        - walletId
-        - expireTime
-        - userId
     ReservedUnspentAddResponse:
       title: ReservedUnspentAddResponse
       type: object
@@ -110311,106 +111352,6 @@ components:
         - type: string
         - $ref: '#/components/schemas/STXStakingTuple'
       description: Value for an optional STX staking function argument.
-    STXStakingOptions:
-      title: STX
-      type: object
-      properties:
-        contractName:
-          type: string
-          description: The STX staking contract name. Use pox-3.
-          default: pox-3
-        functionName:
-          type: string
-          description: STX staking contract function.
-          oneOf:
-            - type: string
-              description: Function name used to delegate funds.
-              default: delegate-stx
-            - type: string
-              description: Function name used to revoke delegated funds.
-              default: revoke-delegate-stx
-        functionArgs:
-          type: array
-          description: The 4 Objects are required and in the order expressed.
-          items:
-            anyOf:
-              - title: uint128
-                type: object
-                properties:
-                  type:
-                    type: string
-                    default: uint128
-                    description: Type of argument. Use the default.
-                  val:
-                    type: string
-                    description: Amount in micro-stx
-              - title: principal
-                type: object
-                properties:
-                  type:
-                    type: string
-                    default: principal
-                    description: Type of argument. Use the default.
-                  val:
-                    type: string
-                    description: Address of the validator
-              - title: optional
-                type: object
-                properties:
-                  type:
-                    type: string
-                    default: optional
-                    description: Type of argument. Use the default.
-                  val:
-                    type: string
-                    description: The number of cycles that the delegation will last. This is a mandatory field that must be greater than 1.
-              - title: optional
-                type: object
-                properties:
-                  type:
-                    type: string
-                    default: optional
-                    description: Type of argument. Use the default.
-                  val:
-                    type: object
-                    properties:
-                      type:
-                        type: string
-                        default: tuple
-                        description: Type of argument. Use the default.
-                      val:
-                        type: array
-                        description: The 2 objects are required and in the order expressed.
-                        items:
-                          anyOf:
-                            - title: hash
-                              type: object
-                              properties:
-                                key:
-                                  type: string
-                                  default: hashbytes
-                                  description: Type of argument. Use the default.
-                                type:
-                                  type: string
-                                  default: buffer
-                                  description: Type of argument. Use the default.
-                                val:
-                                  type: string
-                                  description: The BTC Address hash.
-                            - title: version
-                              type: object
-                              properties:
-                                key:
-                                  type: string
-                                  default: version
-                                  description: Type of argument. Use the default.
-                                type:
-                                  type: string
-                                  default: buffer
-                                  description: Type of argument. Use the default.
-                                val:
-                                  type: string
-                                  description: The BTC Address version.
     STXStakingOptionsWP:
       title: STXStakingOptionsWP
       type: object
@@ -111729,13 +112670,19 @@ components:
     SimulateWebhookResponse:
       title: SimulateWebhookResponse
       type: object
-      description: The webhook notifications of the webhook owner after a simulation, newest first.
+      description: |-
+        The most recent webhook notifications of the webhook, newest first.
+
+        Simulated notifications are published for asynchronous delivery. The notification created by this call is recorded
+        once the delivery pipeline picks it up, so it can be missing from this response and appear in a later list call.
+        The recorded state means the notification was handed off for delivery, not the HTTP status returned by the
+        receiving URL.
       properties:
         webhookNotifications:
           type: array
           items:
             type: object
-            description: The webhook notifications, including the one the simulation created.
+            description: The most recent webhook notifications. The one this simulation created is not guaranteed to be included.
             properties:
               id:
                 type: string
@@ -119208,56 +120155,6 @@ components:
           description: Indicates if silent signature is enabled.
         unstakingParams:
           $ref: '#/components/schemas/UnstakingParams'
-    TransactionBuildRequest:
-      title: Withdrawal
-      allOf:
-        - $ref: '#/components/schemas/BuildParams'
-        - type: object
-          properties:
-            recipients:
-              type: array
-              items:
-                type: object
-                properties:
-                  amount:
-                    allOf:
-                      - $ref: '#/components/schemas/RecipientAmount'
-                    description: String representation of the amount to send in base units (satoshis/litoshis/zatoshis/duffs). For doge, only string is allowed. Passing in 'max' will send the recipient the maximum amount available, minus fees and amounts for other recipients. Only a single recipient with a 'max' amount is allowed.
-                  address:
-                    allOf:
-                      - $ref: '#/components/schemas/AddressString3'
-                    description: The address to send to
-                  memo:
-                    anyOf:
-                      - $ref: '#/components/schemas/MemoString'
-                      - $ref: '#/components/schemas/MemoObject'
-              description: |
-                A list of recipient addresses and amounts. Must be present but empty for Child-Pays-For-Parent transactions and for ERC-7984 token enablement transactions (use `enableTokens` in that case — the server derives the delegation calldata and overrides this field internally).
-            txFormat:
-              $ref: '#/components/schemas/UtxoTransactionFormat'
-            enableTokens:
-              type: array
-              description: |
-                Tokens to enable decryption delegation for (ERC-7984 / Zama confidential tokens, ETH family only). When present, `recipients` must be an empty array — the server derives delegation calldata from this field and overrides `recipients` internally.
-              items:
-                type: object
-                required:
-                  - name
-                  - address
-                properties:
-                  name:
-                    type: string
-                    description: Token coin name (e.g. "hteth:cusdt")
-                  address:
-                    type: string
-                    description: Wallet address that will delegate decryption rights (the owner address — must be registered to this wallet)
-          required:
-            - recipients
-    TransactionBuildResult:
-      type: object
-      properties:
-        keyDerivationPath:
-          type: string
     TransactionFeeEstimateResponse:
       title: TransactionFeeEstimateResponse
       oneOf:
@@ -123418,21 +124315,6 @@ components:
       enum:
         - pending
         - active
-    Trustline:
-      type: object
-      properties:
-        token:
-          type: string
-          description: One of the supported coin types for Stellar tokens listed in [Coin-specific-implementation](#tag/Coin-specific-implementation)
-          example: txlm:BST-GBQTIOS3XGHB7LVYGBKQVJGCZ3R4JL5E4CBSWJ5ALIJUHBKS6263644L
-        action:
-          enum:
-            - add
-            - remove
-        limit:
-          allOf:
-            - $ref: '#/components/schemas/IntegerString'
-          description: String representation of the amount to limit in base units (stroops)
     TrustlineInitiateAcceptedResponse:
       title: TrustlineInitiateAcceptedResponse
       type: object
@@ -124602,6 +125484,12 @@ components:
                 $ref: '#/components/schemas/CoinString'
               token:
                 type: string
+              erc3643OperationId:
+                type: string
+              erc3643FlushAttemptId:
+                type: string
+              erc3643TriggerKey:
+                type: string
               state:
                 type: string
                 enum:
@@ -124753,6 +125641,12 @@ components:
               coin:
                 $ref: '#/components/schemas/CoinString'
               token:
+                type: string
+              erc3643OperationId:
+                type: string
+              erc3643FlushAttemptId:
+                type: string
+              erc3643TriggerKey:
                 type: string
               state:
                 type: string
@@ -126321,24 +127215,36 @@ components:
       title: UpdateSendLabelText
       type: string
       description: A non-empty label of at most 250 characters.
-    UpdateWallet:
+    UpdateWalletApprovalResponse:
+      title: UpdateWalletApprovalResponse
+      oneOf:
+        - $ref: '#/components/schemas/UpdateWalletPendingApprovalResponse'
+        - $ref: '#/components/schemas/UpdateWalletPendingApprovalsResponse'
+      description: 'The 202 body of an update that needs an approval: one pending approval, or a list of them.'
+    UpdateWalletPendingApprovalResponse:
+      title: UpdateWalletPendingApprovalResponse
       type: object
+      description: 'The 202 body of an update that needs an approval: the single pending approval that was created.'
       properties:
-        approvalsRequired:
-          $ref: '#/components/schemas/ApprovalsRequired'
-        buildDefaults:
-          $ref: '#/components/schemas/WalletBuildDefaults'
-        disableTransactionNotifications:
-          type: boolean
-        label:
-          $ref: '#/components/schemas/WalletLabel'
-        customChangeKeySignatures:
-          $ref: '#/components/schemas/CustomChangeKeySignatures'
-        coinSpecific:
-          $ref: '#/components/schemas/WalletUpdateCoinSpecific'
-        userKeySigningRequired:
-          type: boolean
-          description: (OFC wallets only) Toggle whether the wallet requires a user-key signature for every transaction. Requires OTP unlock and wallet-admin permission; multi-admin wallets create a pending approval. Only valid for OFC (Go Account) wallets.
+        pendingApproval:
+          type: object
+          additionalProperties: {}
+          description: The pending approval that the change waits on.
+      required:
+        - pendingApproval
+    UpdateWalletPendingApprovalsResponse:
+      title: UpdateWalletPendingApprovalsResponse
+      type: object
+      description: 'The 202 body of a multi-wallet custom-tag update: every pending approval that was created.'
+      properties:
+        pendingApprovals:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+            description: The pending approvals that the change waits on.
+      required:
+        - pendingApprovals
     UpdateWalletShareResponse:
       title: UpdateWalletShareResponse
       type: object
@@ -126887,6 +127793,18 @@ components:
         - name
         - enterprises
         - email
+    UserReservedUnspentType:
+      title: UserReservedUnspentType
+      type: string
+      enum:
+        - ordinal
+        - inscription
+        - replayProtection
+        - cpfp
+        - depositWithShieldedInputs
+      description: |-
+        The kinds of reservation that a reserved unspent can have. The make-reservation gate accepts only
+        `ordinal` and `inscription`; the list filter reads the full set.
     UserSubscriptionsResponse:
       required:
         - notificationSubscriptions
@@ -134606,6 +135524,117 @@ components:
       title: WPBitgoOrg
       description: BitGo organization types
     Wallet:
+      type: object
+      properties:
+        admin:
+          type: object
+          properties:
+            policy:
+              $ref: '#/components/schemas/Policy1'
+        allowBackupKeySigning:
+          type: boolean
+        approvalsRequired:
+          $ref: '#/components/schemas/ApprovalsRequired'
+        balanceString:
+          allOf:
+            - $ref: '#/components/schemas/IntegerString'
+          description: Total balance in base units (e.g. Satoshis)
+        buildDefaults:
+          $ref: '#/components/schemas/WalletBuildDefaults'
+        coin:
+          $ref: '#/components/schemas/Coin'
+        coinSpecific:
+          $ref: '#/components/schemas/WalletCoinSpecific'
+        custodialWallet:
+          type: object
+          description: The associated custodial wallet object
+        custodialWalletId:
+          $ref: '#/components/schemas/Id'
+        deleted:
+          type: boolean
+        disableTransactionNotifications:
+          type: boolean
+        enterprise:
+          $ref: '#/components/schemas/Id'
+        freeze:
+          type: object
+          properties:
+            time:
+              type: string
+              format: dateTime
+            expires:
+              type: string
+              format: dateTime
+            reason:
+              type: string
+              description: Reason why the wallet was frozen
+              enum:
+                - TxIntentMismatch
+                - TxIntentMismatchRecipient
+                - TxIntentMismatchContract
+                - TxIntentMismatchApproval
+                - UserRequest
+                - AdminRequest
+            referenceId:
+              type: string
+              description: Optional reference ID for tracking purposes
+            adminOrUserId:
+              type: string
+              description: The user who froze the wallet
+        id:
+          $ref: '#/components/schemas/Id'
+        isCold:
+          type: boolean
+        keys:
+          $ref: '#/components/schemas/Keys'
+        label:
+          $ref: '#/components/schemas/WalletLabel'
+        m:
+          $ref: '#/components/schemas/NumSignatures'
+        'n':
+          $ref: '#/components/schemas/NumKeychains'
+        nodeId:
+          $ref: '#/components/schemas/Id'
+        receiveAddress:
+          $ref: '#/components/schemas/Address21'
+        recoverable:
+          type: boolean
+        tags:
+          type: array
+          items:
+            $ref: '#/components/schemas/Id'
+        spendableBalanceString:
+          allOf:
+            - $ref: '#/components/schemas/IntegerString'
+          description: Spendable balance in base units (e.g. Satoshis)
+        unspentCount:
+          type: number
+          example: 100
+          description: Number of unspent outputs present in the wallet
+        startDate:
+          allOf:
+            - $ref: '#/components/schemas/DateTime'
+          description: Wallet creation time
+        type:
+          $ref: '#/components/schemas/WalletTypePublic'
+        users:
+          type: array
+          items:
+            $ref: '#/components/schemas/WalletUser'
+        customChangeKeySignatures:
+          $ref: '#/components/schemas/CustomChangeKeySignatures'
+        multisigType:
+          $ref: '#/components/schemas/WalletMultisigType'
+        multisigTypeVersion:
+          $ref: '#/components/schemas/MultisigTypeVersion1'
+      required:
+        - approvalsRequired
+        - coin
+        - deleted
+        - disableTransactionNotifications
+        - id
+        - label
+    Wallet1:
       title: Wallet
       type: object
       properties:
@@ -134918,117 +135947,6 @@ components:
         - isCold
         - label
         - startDate
-    Wallet1:
-      type: object
-      properties:
-        admin:
-          type: object
-          properties:
-            policy:
-              $ref: '#/components/schemas/Policy1'
-        allowBackupKeySigning:
-          type: boolean
-        approvalsRequired:
-          $ref: '#/components/schemas/ApprovalsRequired'
-        balanceString:
-          allOf:
-            - $ref: '#/components/schemas/IntegerString'
-          description: Total balance in base units (e.g. Satoshis)
-        buildDefaults:
-          $ref: '#/components/schemas/WalletBuildDefaults'
-        coin:
-          $ref: '#/components/schemas/Coin'
-        coinSpecific:
-          $ref: '#/components/schemas/WalletCoinSpecific'
-        custodialWallet:
-          type: object
-          description: The associated custodial wallet object
-        custodialWalletId:
-          $ref: '#/components/schemas/Id'
-        deleted:
-          type: boolean
-        disableTransactionNotifications:
-          type: boolean
-        enterprise:
-          $ref: '#/components/schemas/Id'
-        freeze:
-          type: object
-          properties:
-            time:
-              type: string
-              format: dateTime
-            expires:
-              type: string
-              format: dateTime
-            reason:
-              type: string
-              description: Reason why the wallet was frozen
-              enum:
-                - TxIntentMismatch
-                - TxIntentMismatchRecipient
-                - TxIntentMismatchContract
-                - TxIntentMismatchApproval
-                - UserRequest
-                - AdminRequest
-            referenceId:
-              type: string
-              description: Optional reference ID for tracking purposes
-            adminOrUserId:
-              type: string
-              description: The user who froze the wallet
-        id:
-          $ref: '#/components/schemas/Id'
-        isCold:
-          type: boolean
-        keys:
-          $ref: '#/components/schemas/Keys'
-        label:
-          $ref: '#/components/schemas/WalletLabel'
-        m:
-          $ref: '#/components/schemas/NumSignatures'
-        'n':
-          $ref: '#/components/schemas/NumKeychains'
-        nodeId:
-          $ref: '#/components/schemas/Id'
-        receiveAddress:
-          $ref: '#/components/schemas/Address21'
-        recoverable:
-          type: boolean
-        tags:
-          type: array
-          items:
-            $ref: '#/components/schemas/Id'
-        spendableBalanceString:
-          allOf:
-            - $ref: '#/components/schemas/IntegerString'
-          description: Spendable balance in base units (e.g. Satoshis)
-        unspentCount:
-          type: number
-          example: 100
-          description: Number of unspent outputs present in the wallet
-        startDate:
-          allOf:
-            - $ref: '#/components/schemas/DateTime'
-          description: Wallet creation time
-        type:
-          $ref: '#/components/schemas/WalletTypePublic'
-        users:
-          type: array
-          items:
-            $ref: '#/components/schemas/WalletUser'
-        customChangeKeySignatures:
-          $ref: '#/components/schemas/CustomChangeKeySignatures'
-        multisigType:
-          $ref: '#/components/schemas/WalletMultisigType'
-        multisigTypeVersion:
-          $ref: '#/components/schemas/MultisigTypeVersion1'
-      required:
-        - approvalsRequired
-        - coin
-        - deleted
-        - disableTransactionNotifications
-        - id
-        - label
     WalletAccrual:
       type: object
       properties:
@@ -135521,6 +136439,116 @@ components:
       required:
         - time
         - expires
+    WalletGovernanceLocksResponse:
+      title: Wallet Governance Locks Response
+      type: object
+      description: |-
+        Response payload for `GET /api/v2/{coin}/wallet/{walletId}/governanceLocks`.
+
+        Returns top-level Canton CIP-0127 governance-lock balance summaries (all base-unit
+        decimal strings, `1 CC = 10^10`), totals grouped by `(lockKind, lockSubject)`, and
+        individual active and currently vesting locks. Expired vesting locks are excluded
+        automatically as they become spendable.
+      properties:
+        governanceLockedBalanceString:
+          type: string
+          description: Total governance-locked balance (`active + vesting`) in base units (1 CC = 10^10).
+        activeLockedBalanceString:
+          type: string
+          description: Total active (`lockStatus === 'locked'`) balance in base units.
+        vestingBalanceString:
+          type: string
+          description: Total currently vesting (`lockStatus === 'vesting'`) balance in base units.
+        withdrawableBalanceString:
+          type: string
+          description: Sum of linearly vested `withdrawableAmount` across all vesting locks in base units.
+        groupedTotals:
+          type: array
+          items:
+            type: object
+            description: Governance-lock totals grouped by `(lockKind, lockSubject)`.
+            title: Canton Governance Lock Grouped Total
+            properties:
+              lockKind:
+                allOf:
+                  - $ref: '#/components/schemas/CantonGovernanceLockKind2'
+                description: Governance lock kind for this group.
+              lockSubject:
+                type: string
+                description: SV rights owner name or Featured App provider party ID for this group.
+              activeLockedBalanceString:
+                type: string
+                description: Sum of active (`locked`) lock amounts in base units for this group.
+              vestingBalanceString:
+                type: string
+                description: Sum of currently `vesting` lock amounts in base units for this group.
+              totalLockedBalanceString:
+                type: string
+                description: Total locked (`active + vesting`) amount in base units for this group.
+              withdrawableBalanceString:
+                type: string
+                description: Sum of computed linearly withdrawable amounts in base units for this group.
+            required:
+              - lockKind
+              - lockSubject
+              - activeLockedBalanceString
+              - vestingBalanceString
+              - totalLockedBalanceString
+              - withdrawableBalanceString
+        locks:
+          type: array
+          items:
+            type: object
+            description: Active and currently vesting CIP-0127 governance locks for the wallet.
+            title: Canton Governance Lock
+            properties:
+              amount:
+                type: string
+                description: Locked amount in Canton base units (decimal string, 1 CC = 10^10).
+              lockKind:
+                allOf:
+                  - $ref: '#/components/schemas/CantonGovernanceLockKind2'
+                description: Governance lock kind (`sv-lock`, `fa-lock`, or `provisional-fa-lock`).
+              lockSubject:
+                type: string
+                description: SV rights owner name (for `sv-lock`) or Featured App provider party ID.
+              lockStatus:
+                allOf:
+                  - $ref: '#/components/schemas/CantonGovernanceLockStatus'
+                description: Current status of the lock (`locked` or `vesting`).
+              expiresAt:
+                type: string
+                description: ISO-8601 UTC expiry timestamp of the underlying `LockedAmulet`.
+              governanceLockCid:
+                type: string
+                description: Active `Splice.GovernanceLock:GovernanceLock` contract ID.
+              lockedAmuletCid:
+                type: string
+                description: Active `Splice.Amulet:LockedAmulet` contract ID.
+              vestingDurationMicros:
+                type: string
+                description: Total vesting duration in microseconds (present on `vesting` locks).
+              vestingEndTimeMicros:
+                type: string
+                description: Vesting end timestamp in epoch microseconds (present on `vesting` locks).
+              withdrawableAmount:
+                type: string
+                description: Computed linearly vested withdrawable amount in base units (present on `vesting` locks).
+            required:
+              - amount
+              - lockKind
+              - lockSubject
+              - lockStatus
+              - expiresAt
+              - governanceLockCid
+              - lockedAmuletCid
+      required:
+        - governanceLockedBalanceString
+        - activeLockedBalanceString
+        - vestingBalanceString
+        - withdrawableBalanceString
+        - groupedTotals
+        - locks
     WalletId:
       type: string
       example: 59cd72485007a239fb00282ed480da1f
@@ -137029,42 +138057,6 @@ components:
           format: number
       required:
         - unspents
-    WalletUpdateCoinSpecific:
-      type: object
-      properties:
-        btc:
-          $ref: '#/components/schemas/WalletUpdateCoinSpecificBtc'
-        tbtc:
-          $ref: '#/components/schemas/WalletUpdateCoinSpecificBtc'
-        tbtc4:
-          $ref: '#/components/schemas/WalletUpdateCoinSpecificBtc'
-        eth:
-          $ref: '#/components/schemas/WalletUpdateCoinSpecificEth'
-        teth:
-          $ref: '#/components/schemas/WalletUpdateCoinSpecificEth'
-        zec:
-          $ref: '#/components/schemas/WalletUpdateCoinSpecificZec'
-        tzec:
-          $ref: '#/components/schemas/WalletUpdateCoinSpecificZec'
-    WalletUpdateCoinSpecificBtc:
-      type: object
-      properties:
-        allowQuantumUnsafeAddresses:
-          type: boolean
-          description: If true, the wallet will allow creation of taproot addresses which are vulnerable to quantum computing attacks.
-    WalletUpdateCoinSpecificEth:
-      type: object
-      properties:
-        deployForwardersManually:
-          type: boolean
-        flushForwardersManually:
-          type: boolean
-    WalletUpdateCoinSpecificZec:
-      type: object
-      properties:
-        freezeDepositsFromShielded:
-          type: boolean
-          description: If true, deposits from orchard or sapling shielded pools will be automatically frozen.
     WalletUser:
       type: object
       properties:
@@ -138763,6 +139755,25 @@ components:
             the total (e.g. a partial decomposition in an aggregate); consumers MUST treat that absence as
             unknown, not zero.
             Only present when confidential transfer balances are included.
+        spendablePublicBalanceString:
+          type: string
+          description: |-
+            Public share of `spendableBalanceString`, in base units. Guaranteed to not lose precision.
+            Solana confidential-transfer tokens only. `spendableBalanceString` is drawn from the wallet's
+            root address, whereas the decomposition above covers the whole wallet (root and receive
+            addresses), so this is the figure to show as spendable for the public pool.
+            Present together with `spendableConfidentialBalanceString` and summing exactly to
+            `spendableBalanceString`, or absent when that split cannot be determined; consumers MUST treat
+            absence as unknown, not zero.
+        spendableConfidentialBalanceString:
+          type: string
+          description: |-
+            Confidential share of `spendableBalanceString`, in base units: the root address's confidential
+            available plus pending balance (the server applies pending funds on the next confidential
+            spend). Guaranteed to not lose precision.
+            Solana confidential-transfer tokens only. Present together with `spendablePublicBalanceString`
+            and summing exactly to `spendableBalanceString`, or absent when that split cannot be
+            determined; consumers MUST treat absence as unknown, not zero.
       required:
         - balanceString
         - confirmedBalanceString
