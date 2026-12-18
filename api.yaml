@@ -94309,10 +94309,21 @@ components:
                 type: string
                 description: Human-readable name of the base asset
                 example: USD1
+              mintEnabled:
+                type: boolean
+                description: Whether minting is currently enabled for this token. False when all mint execution plans are paused.
+                example: true
+              burnEnabled:
+                type: boolean
+                description: Whether burning/redeeming is currently enabled for this token. False when all burn execution plans are paused.
+                example: true
             required:
               - token
               - assets
-            description: Array of chain-agnostic token summaries supported by the enterprise
+            description: |-
+              Array of chain-agnostic token summaries eligible for the enterprise.
+               When a direction's execution plans are paused at runtime, the token stays listed here with
+               `mintEnabled: false` and/or `burnEnabled: false`; clients should disable paused CTAs.
         ineligibleTokens:
           type: array
           items:
@@ -94397,13 +94408,21 @@ components:
                 type: string
                 description: Human-readable name of the base asset
                 example: USD1
+              mintEnabled:
+                type: boolean
+                description: Whether minting is currently enabled for this token. False when all mint execution plans are paused.
+                example: true
+              burnEnabled:
+                type: boolean
+                description: Whether burning/redeeming is currently enabled for this token. False when all burn execution plans are paused.
+                example: true
             required:
               - token
               - assets
             description: |-
-              Tokens this enterprise can see but may not mint or burn, as full summaries. They are not
-               in `tokens`, so every entry there stays actionable. Mint and burn orders for these tokens
-               are rejected. Absent when there are none.
+              Tokens this enterprise can see but is ineligible to mint or burn (e.g. country/jurisdiction
+               policy), as full summaries. Mint and burn orders for these tokens are rejected. Absent when
+               there are none.
       required:
         - tokens
     GetTokenConstantsResponse:
