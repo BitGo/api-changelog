@@ -60355,6 +60355,7 @@ paths:
         Lists generated reports.
         The access token must carry one of the `wallet_view_all`, `enterprise_view_all`, `enterprise_manage_all`, or `user_manage` scopes.
         Requests without any of these scopes receive a 401 response.
+        Requests for an enterprise that does not exist, or that the user is not a member of, receive a 404 response.
       operationId: v2.organization.reports.list
       tags:
         - Reports
@@ -60476,6 +60477,12 @@ paths:
                 $ref: '#/components/schemas/PlatformError'
         '403':
           description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not Found
           content:
             application/json:
               schema:
@@ -62667,6 +62674,7 @@ paths:
         Lists generated reports.
         The access token must carry one of the `wallet_view_all`, `enterprise_view_all`, `enterprise_manage_all`, or `user_manage` scopes.
         Requests without any of these scopes receive a 401 response.
+        Requests for an enterprise that does not exist, or that the user is not a member of, receive a 404 response.
       operationId: v2.reports.list
       tags:
         - Reports
@@ -62803,6 +62811,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
         '500':
           description: Internal Server Error
           content:
@@ -62815,6 +62829,7 @@ paths:
         Creates a new report in pending status.
         The access token must carry one of the `wallet_view_all`, `enterprise_view_all`, `enterprise_manage_all`, or `user_manage` scopes.
         Requests without any of these scopes receive a 401 response.
+        Requests for an enterprise that does not exist, or that the user is not a member of, receive a 404 response.
 
         Only `holdings` and `transactions` can be generated as `pdf`; every other report type, and
         address-level transfer detail (`transactions` with `isDetailed` and `isAddressReport` both true),
@@ -63394,6 +63409,12 @@ paths:
                 $ref: '#/components/schemas/PlatformError'
         '403':
           description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not Found
           content:
             application/json:
               schema:
@@ -123418,6 +123439,8 @@ components:
 
             - `backingTransferBroadcastTimestamp` — Timestamp (ISO 8601) at which
               the backing on-chain transaction was broadcast to the network.
+            - `backingTransferSignedTimestamp` — Timestamp (ISO 8601) at which
+              the backing on-chain transaction was signed.
             - `lightningPaymentHash` — **(OFC lightning transfers only)** The
               Lightning Network payment hash for the transfer. Present on both
               `ofc_withdrawal` and `ofc_deposit` lightning transfers; for
@@ -123454,6 +123477,7 @@ components:
                 description: The metadata key name. See the `metadata` array description for documented values. Additional keys may be present.
                 x-extensible-enum:
                   - backingTransferBroadcastTimestamp
+                  - backingTransferSignedTimestamp
                   - lightningPaymentHash
                   - onChainTxId
                   - replacedBy
