@@ -37771,6 +37771,8 @@ paths:
 
         1. By name: Resolve a Stellar address into an account
         2. By id: Resolve an account id into an account
+
+        Resolving a Stellar address on a domain other than bitgo.com requires authentication.
       operationId: v2.federation
       parameters:
         - $ref: '#/components/parameters/queryFederationQ'
@@ -37797,6 +37799,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/FederationError'
+        '401':
+          description: Authentication is required to resolve an address on another domain
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError3'
         '502':
           description: Invalid response from the external federation server
           content:
@@ -48657,7 +48665,9 @@ paths:
   /api/v2/{coin}/federation:
     get:
       summary: Look up a Stellar account
-      description: Resolve a Stellar address by name or look up an account by its ID.
+      description: |-
+        Resolve a Stellar address by name or look up an account by its ID. Resolving an address on a
+        domain other than bitgo.com requires authentication.
       operationId: v2.federation1
       tags:
         - Federation
@@ -48700,6 +48710,12 @@ paths:
                 oneOf:
                   - $ref: '#/components/schemas/GetFederationError'
                   - $ref: '#/components/schemas/GenericError'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
         '404':
           description: Not Found
           content:
@@ -53287,6 +53303,7 @@ paths:
                 - burn_reject
                 - pending_participant_onboarding_request
                 - participant_onboarding_accepted
+                - participant_onboarding_rejected
                 - pending_dtcc_end_investor_invite
                 - end_investor_invite_offer
                 - end_investor_invite_accepted
@@ -66355,6 +66372,7 @@ paths:
           application/json:
             schema:
               type: object
+              description: Shared public message request body; internal routes extend it only with internal controls.
               properties:
                 intent:
                   $ref: '#/components/schemas/MessageIntent'
@@ -95250,6 +95268,7 @@ components:
                 - burn_reject
                 - pending_participant_onboarding_request
                 - participant_onboarding_accepted
+                - participant_onboarding_rejected
                 - pending_dtcc_end_investor_invite
                 - end_investor_invite_offer
                 - end_investor_invite_accepted
@@ -100729,6 +100748,7 @@ components:
                   - burn_reject
                   - pending_participant_onboarding_request
                   - participant_onboarding_accepted
+                  - participant_onboarding_rejected
                   - pending_dtcc_end_investor_invite
                   - end_investor_invite_offer
                   - end_investor_invite_accepted
@@ -102521,6 +102541,7 @@ components:
                       - burn_reject
                       - pending_participant_onboarding_request
                       - participant_onboarding_accepted
+                      - participant_onboarding_rejected
                       - pending_dtcc_end_investor_invite
                       - end_investor_invite_offer
                       - end_investor_invite_accepted
@@ -122255,6 +122276,7 @@ components:
                   - burn_reject
                   - pending_participant_onboarding_request
                   - participant_onboarding_accepted
+                  - participant_onboarding_rejected
                   - pending_dtcc_end_investor_invite
                   - end_investor_invite_offer
                   - end_investor_invite_accepted
@@ -122956,6 +122978,7 @@ components:
             - burn_reject
             - pending_participant_onboarding_request
             - participant_onboarding_accepted
+            - participant_onboarding_rejected
             - pending_dtcc_end_investor_invite
             - end_investor_invite_offer
             - end_investor_invite_accepted
@@ -124814,6 +124837,7 @@ components:
                   - burn_reject
                   - pending_participant_onboarding_request
                   - participant_onboarding_accepted
+                  - participant_onboarding_rejected
                   - pending_dtcc_end_investor_invite
                   - end_investor_invite_offer
                   - end_investor_invite_accepted
@@ -126192,6 +126216,7 @@ components:
                   - burn_reject
                   - pending_participant_onboarding_request
                   - participant_onboarding_accepted
+                  - participant_onboarding_rejected
                   - pending_dtcc_end_investor_invite
                   - end_investor_invite_offer
                   - end_investor_invite_accepted
