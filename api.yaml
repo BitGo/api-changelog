@@ -3847,7 +3847,8 @@ paths:
     get:
       summary: Get Signing Payload for Client Connections
       description: |-
-        This API call allows clients to get the client connections payload for signing.
+        Returns a JSON string containing `partnerId`, `name`, `connectionKey`, and `nonce` for signing.
+        `enterpriseId` is a path parameter and is not included in the signed payload.
         If your HTTP client doesn't support sending a request body on a get request, use the V1ClientConnectionsSigningPostRoute
 
         Error scenarios:
@@ -3952,7 +3953,8 @@ paths:
     post:
       summary: Get Signing Payload for Client Connections (Post variant)
       description: |-
-        This API call allows clients to get the client connections payload for signing.
+        Returns a JSON string containing `partnerId`, `name`, `connectionKey`, and `nonce` for signing.
+        `enterpriseId` is a path parameter and is not included in the signed payload.
         This endpoint is effectively the same as the GET endpoint, but is helpful if your HTTP client doesn't support sending a request body on a get request.
 
         Error scenarios:
@@ -130004,9 +130006,11 @@ components:
         proof:
           type: string
           description: |-
-            The cryptographic proof associated with the connection.
-            This is used for verifying the authenticity of the connection.
-            Derived from the payload and signature submitted when the connection was created.
+            Redaction marker in place of the cryptographic proof for the connection.
+            Signed connections always return the literal `REDACTED`; connections that
+            have not been signed yet return `UNSIGNED`. The signed proof itself embeds
+            the connection credentials in its payload, so it is retained by BitGo and
+            is never returned.
           minLength: 1
         nonce:
           type: string
@@ -130240,9 +130244,11 @@ components:
               proof:
                 type: string
                 description: |-
-                  The cryptographic proof associated with the connection.
-                  This is used for verifying the authenticity of the connection.
-                  Derived from the payload and signature submitted when the connection was created.
+                  Redaction marker in place of the cryptographic proof for the connection.
+                  Signed connections always return the literal `REDACTED`; connections that
+                  have not been signed yet return `UNSIGNED`. The signed proof itself embeds
+                  the connection credentials in its payload, so it is retained by BitGo and
+                  is never returned.
                 minLength: 1
               nonce:
                 type: string
