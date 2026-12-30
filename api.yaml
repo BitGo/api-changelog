@@ -37974,6 +37974,57 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PlatformError3'
+  /api/utxo-service/v2/{coin}/wallet/{walletId}/unspent-snapshot:
+    get:
+      x-internal: false
+      tags:
+        - Wallet
+      summary: Get wallet QR score
+      description: |-
+        Returns the quantum-resistance (QR) score and exposure snapshot for a BTC/UTXO wallet.
+        The caller must be authenticated and have `view` permission on the wallet, or be able to view all wallets of the wallet's enterprise.
+
+        An address is exposed when it is a taproot address or has been spent from. The score is
+        `1 - exposedBalance / totalBalance`, and is `1` when `totalBalance` is `0`. Dust unspents are excluded from the score.
+
+        The `addresses` array is capped at the top 1000 addresses by value. All balances are decimal strings in base units.
+      operationId: v2.wallet.qrscore
+      parameters:
+        - $ref: '#/components/parameters/pathCoin'
+        - $ref: '#/components/parameters/pathWalletId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WalletQrScoreResponse'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/PlatformError3'
+                  - $ref: '#/components/schemas/InvalidWalletId1'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError3'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError3'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError3'
   /api/policy/v1/enterprises/{enterpriseId}/rules:
     get:
       x-internal: false
@@ -54243,7 +54294,11 @@ paths:
                   description: Serialized transaction in the custom bitcoinjs-lib format, when `txFormat` is `legacy`.
                 qr:
                   type: boolean
-                  description: Builds a QR-sweep transaction.
+                  default: false
+                  description: |-
+                    Set to `true` to build a QR (quantum-exposure) sweep transaction. This is the parameter used
+                    for QR sweeping. When `true`, the `recipients` array must be empty: the sweep's outputs are derived
+                    server-side from the wallet's own quantum-exposed unspents.
                 smallestChangeSplitSize:
                   type: number
                   description: '[UTXO only] Smallest change output to create, in base units.'
@@ -98928,6 +98983,17 @@ components:
           required:
             - context
         - $ref: '#/components/schemas/PlatformErrorNoName'
+    InvalidId1:
+      allOf:
+        - $ref: '#/components/schemas/PlatformErrorNoName3'
+        - properties:
+            context:
+              type: object
+              properties:
+                id:
+                  $ref: '#/components/schemas/Id'
+          required:
+            - context
     InvalidOFAC1:
       title: Address error
       allOf:
@@ -99005,6 +99071,18 @@ components:
           required:
             - name
         - $ref: '#/components/schemas/InvalidId'
+    InvalidWalletId1:
+      title: Invalid wallet id
+      allOf:
+        - $ref: '#/components/schemas/InvalidId1'
+        - properties:
+            name:
+              type: string
+              description: Error code
+              enum:
+                - InvalidWalletId
+          required:
+            - name
     IotaBuildOptions:
       title: IOTA Build Options
       allOf:
@@ -137886,6 +137964,93 @@ components:
               type: string
               description: Text indicating who added this address to the whitelist
         - $ref: '#/components/schemas/JsonRecord'
+    WalletQrScoreAddress:
+      type: object
+      description: An address holding unspents counted towards the QR score.
+      required:
+        - address
+        - chain
+        - descriptorName
+        - spentFrom
+        - totalValue
+      properties:
+        address:
+          type: string
+          description: The address
+        chain:
+          type: integer
+          nullable: true
+          description: Chain code of the address, or null if it is not a wallet-derived address
+        descriptorName:
+          type: string
+          nullable: true
+          description: Name of the descriptor the address belongs to, or null if the wallet is not descriptor-based
+        spentFrom:
+          type: boolean
+          description: Whether the address has been spent from, which exposes its public key
+        totalValue:
+          allOf:
+            - $ref: '#/components/schemas/IntegerString'
+          description: Total value of the address's unspents, in base units
+    WalletQrScoreResponse:
+      type: object
+      description: Response containing the wallet's QR score and exposure snapshot.
+      required:
+        - unspentSnapshot
+      properties:
+        unspentSnapshot:
+          description: QR score and exposure snapshot for the wallet
+          allOf:
+            - $ref: '#/components/schemas/WalletQrScoreSnapshot'
+    WalletQrScoreSnapshot:
+      type: object
+      description: Quantum-resistance exposure snapshot of a wallet's unspents.
+      required:
+        - exposedBalance
+        - totalBalance
+        - safeBalance
+        - score
+        - exposedAddressCount
+        - totalAddressCount
+        - addresses
+      properties:
+        exposedBalance:
+          allOf:
+            - $ref: '#/components/schemas/IntegerString'
+          description: Balance held in exposed (taproot or spent-from) addresses, in base units
+        totalBalance:
+          allOf:
+            - $ref: '#/components/schemas/IntegerString'
+          description: Total balance of the wallet's unspents, excluding dust, in base units
+        safeBalance:
+          allOf:
+            - $ref: '#/components/schemas/IntegerString'
+          description: Balance held in addresses that are not exposed, in base units
+        score:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: QR score, `1 - exposedBalance / totalBalance`; `1` when `totalBalance` is `0`
+        exposedAddressCount:
+          type: integer
+          minimum: 0
+          description: Number of exposed addresses
+        totalAddressCount:
+          type: integer
+          minimum: 0
+          description: Number of addresses in the returned snapshot (the top 1000 by value)
+        blockHeight:
+          type: integer
+          description: Block height the snapshot was taken at
+        blockHash:
+          type: string
+          description: Block hash the snapshot was taken at
+        addresses:
+          type: array
+          maxItems: 1000
+          description: Top 1000 addresses by value
+          items:
+            $ref: '#/components/schemas/WalletQrScoreAddress'
     WalletRecoveryIntent:
       title: Wallet Recovery Intent
       allOf:
